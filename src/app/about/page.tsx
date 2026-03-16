@@ -19,7 +19,7 @@ export default function AboutPage(): ReactNode {
         <h1>Valorant Randomizer</h1>
       </div>
 
-      <h2>About</h2>
+      <h2 className="mb-6">About</h2>
 
       <p>
         Valorant randomizer allows you to get a random agent, weapon, or entire
@@ -28,7 +28,7 @@ export default function AboutPage(): ReactNode {
         here to the home page.
       </p>
 
-      <h2>Contribute</h2>
+      <h2 className="mb-6">Contribute</h2>
 
       <div className="links">
         <Link
