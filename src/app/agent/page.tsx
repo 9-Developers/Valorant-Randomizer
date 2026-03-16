@@ -4,18 +4,16 @@ import Image from "next/image";
 import { type ReactNode, useEffect, useReducer } from "react";
 
 import { AgentCategory } from "~/app/agent/_components";
-import { agents, noAgentsSelected } from "~/data/agents";
-import { agentCategories } from "~/data/category";
-import { type Named } from "~/data/named";
-import { contains, invertMany, invertOne } from "~/lib/functions";
+import { type Agent, agentCategories, agents, noAgentsSelected } from "~/data";
+import { contains, invertMany, invertOne } from "~/lib";
 
 /**
  * Random agent UI actions.
  */
 type Action = Readonly<
   | { type: "GET_AGENT" }
-  | { type: "SELECT_AGENT"; agent: Named }
-  | { type: "SELECT_CATEGORY"; agents: ReadonlyArray<Named> }
+  | { type: "SELECT_AGENT"; agent: Agent }
+  | { type: "SELECT_CATEGORY"; agents: ReadonlyArray<Agent> }
 >;
 
 /**
@@ -23,18 +21,18 @@ type Action = Readonly<
  */
 type AgentState = Readonly<{
   /** Random agent. */
-  agent: Named;
+  agent: Agent;
   /** Selected agents. */
-  selected: ReadonlyArray<Named>;
+  selected: ReadonlyArray<Agent>;
 }>;
 
 /**
  * Get random agent from selected.
  *
- * @param {Named[]} selected Selected agents.
- * @returns {Named} Random agent.
+ * @param {Agent[]} selected Selected agents.
+ * @returns {Agent} Random agent.
  */
-function getAgent(selected: ReadonlyArray<Named>): Readonly<Named> {
+function getAgent(selected: ReadonlyArray<Agent>): Readonly<Agent> {
   return (
     selected[Math.floor(Math.random() * selected.length)] ?? noAgentsSelected
   );
@@ -85,6 +83,8 @@ export default function AgentPage(): ReactNode {
 
   return (
     <>
+      <h1 className="mb-6 text-center">Valorant Agents</h1>
+
       <p className="info">
         Get a random agent from the list below.
         <br />
@@ -96,13 +96,13 @@ export default function AgentPage(): ReactNode {
       <hr />
 
       <div className="agents">
-        <div className="random">
+        <div className="loadout">
           <h2 className="text-center">Random agent</h2>
 
           <h3 className="text-center">{agentState.agent.name}</h3>
 
           <Image
-            src={"/images/agents/portraits/" + agentState.agent.name + ".webp"}
+            src={agentState.agent.portrait}
             alt={agentState.agent.name + " portrait"}
             style={{ objectFit: "contain" }}
             height={256}
@@ -118,9 +118,9 @@ export default function AgentPage(): ReactNode {
           {agentCategories.map((category) => (
             <AgentCategory
               key={category.category}
+              agents={category.items}
               category={category.category}
               isSelected={(agent) => contains(agent, agentState.selected)}
-              items={category.items}
               onAgentClick={(agent) =>
                 dispatch({ type: "SELECT_AGENT", agent })
               }

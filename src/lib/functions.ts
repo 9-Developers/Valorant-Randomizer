@@ -1,5 +1,4 @@
-import type { Named } from "~/data/named";
-import type { Weapon } from "~/data/weapons";
+import type { Buyable, Named } from "~/data/types";
 
 /**
  * Check if a list contains an item.
@@ -16,27 +15,19 @@ export function contains<T extends Named>(
 }
 
 /**
- * Get the subset of weapons which are affordable with money.
+ * Get random buyable from selected.
  *
- * @param money Amount of money the user has.
- * @param weapons List of weapons.
- * @returnm The subset of weapons which are affordable with money.
+ * @param {Buyable[]} selected Buyables that can be randomly selected.
+ * @param {number} money Money used to calculate which items are affordable.
+ * @returns {Buyable | undefined} Random buyable.
  */
-export function getAffordable(
-  money: number,
-  weapons: ReadonlyArray<Weapon>,
-): ReadonlyArray<Weapon> {
-  return weapons.filter((weapon) => weapon.price <= money);
-}
+export function getBuyable<T extends Buyable>(
+  selected: ReadonlyArray<T>,
+  money: Readonly<number>,
+): Readonly<T | undefined> {
+  const affordable = selected.filter((buyable) => buyable.price <= money);
 
-/**
- * Get the image source path for a weapon, or default to Classic.
- *
- * @param weapon Icon to get path for.
- * @return Image source path for a weapon.
- */
-export function getImagePath(weapon?: string): string {
-  return weapon ? `/images/weapons/${weapon}` : "/images/weapons/Classic.webp";
+  return affordable[Math.floor(Math.random() * affordable.length)];
 }
 
 /**
