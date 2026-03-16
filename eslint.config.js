@@ -1,20 +1,19 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
-import importPlugin from "eslint-plugin-import";
+import prettier from "eslint-config-prettier/flat";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores([".next", "next-env.d.ts", "src/convex/_generated"]),
-  nextVitals,
+  ...nextVitals,
+  prettier,
+  globalIgnores([".next", "next-env.d.ts"]),
   {
     name: "9developers",
     files: ["**/*.ts", "**/*.tsx"],
     extends: [
-      tseslint.configs.recommended,
-      tseslint.configs.recommendedTypeChecked,
-      tseslint.configs.stylisticTypeChecked,
-      importPlugin.flatConfigs.recommended,
-      importPlugin.flatConfigs.typescript,
+      ...tseslint.configs.recommended,
+      ...tseslint.configs.recommendedTypeChecked,
+      ...tseslint.configs.stylisticTypeChecked,
     ],
     languageOptions: {
       parserOptions: {
@@ -23,9 +22,6 @@ export default defineConfig([
     },
     linterOptions: {
       reportUnusedDisableDirectives: true,
-    },
-    plugins: {
-      pluginImport: importPlugin,
     },
     rules: {
       "@typescript-eslint/array-type": "off",
@@ -51,19 +47,12 @@ export default defineConfig([
             caseInsensitive: true,
           },
           groups: [
-            // Imports of builtins are first
             "builtin",
-            // Then external imports
             "external",
-            // Then internal imports
             "internal",
-            // Then sibling and parent imports. They can be mingled together
             ["sibling", "parent"],
-            // Then index file imports
             "index",
-            // Then any arcane TypeScript imports
             "object",
-            // Then the omitted imports: type, unknown
           ],
           named: true,
           "newlines-between": "always",

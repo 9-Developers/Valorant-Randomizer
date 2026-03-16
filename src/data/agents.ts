@@ -37,6 +37,7 @@ export const sentinels: ReadonlyArray<Named> = [
   { name: "Deadlock" },
   { name: "Killjoy" },
   { name: "Sage" },
+  { name: "Veto" },
   { name: "Vyse" },
 ];
 

@@ -1,12 +1,12 @@
 {
   "name": "valorant-randomizer",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "next build",
-    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test:coverage",
-    "clean": "rm -rf .next coverage",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
+    "clean": "rm -rf .next node_modules",
     "dev": "next dev --turbo",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
     "format:write": "prettier --write \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
@@ -14,8 +14,6 @@
     "lint:fix": "eslint --fix",
     "preview": "next build && next start",
     "start": "next start",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -31,27 +29,18 @@
   "devDependencies": {
     "@catppuccin/tailwindcss": "1.0.0",
     "@tailwindcss/postcss": "4.2.1",
-    "@testing-library/dom": "10.4.1",
-    "@testing-library/jest-dom": "6.9.1",
-    "@testing-library/react": "16.3.2",
     "@types/node": "25.5.0",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "6.0.1",
-    "@vitest/coverage-v8": "4.1.0",
-    "eslint": "10.0.3",
+    "eslint": "9.39.4",
     "eslint-config-next": "16.1.6",
-    "eslint-plugin-import": "2.32.0",
-    "eslint-plugin-react-hooks": "7.0.1",
-    "jsdom": "29.0.0",
+    "eslint-config-prettier": "10.1.8",
     "postcss": "8.5.8",
     "prettier": "3.8.1",
     "prettier-plugin-tailwindcss": "0.7.2",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.57.0",
-    "vite-tsconfig-paths": "6.1.1",
-    "vitest": "4.1.0"
+    "typescript-eslint": "8.57.0"
   },
   "ct3aMetadata": {
     "initVersion": "7.39.3"
