@@ -1,5 +1,5 @@
-import type { Weapon } from "~/data/weapons";
 import type { Named } from "~/data/named";
+import type { Weapon } from "~/data/weapons";
 
 /**
  * Check if a list contains an item.

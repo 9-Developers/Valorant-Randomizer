@@ -1,22 +1,40 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-import ThemeSwitcher from "./theme-switcher";
+"use client";
 
-export default function Header(): ReactNode {
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { Settings } from "~/app/_components";
+
+export function Header(): ReactNode {
+  const pathname = usePathname();
+
   return (
-    <header>
-      <Link href="/">
-        <h1 className="leading-snug">Valorant Randomizer</h1>
-      </Link>
+    <header className="no-link-format">
+      <h1>Valorant Randomizer</h1>
+
       <nav>
-        <Link className="nav-link" href="/agent">
-          Agent
+        <Link
+          className={pathname.startsWith("/about") ? "active" : ""}
+          href="/about"
+        >
+          <div>About</div>
         </Link>
-        <Link className="nav-link" href="/weapon">
-          Weapon
+        <Link
+          className={pathname.startsWith("/agent") ? "active" : ""}
+          href="/agent"
+        >
+          <div>Agent</div>
         </Link>
-        <ThemeSwitcher />
+        <Link
+          className={pathname.startsWith("/weapon") ? "active" : ""}
+          href="/weapon"
+        >
+          <div>Weapon</div>
+        </Link>
       </nav>
+
+      <Settings />
     </header>
   );
 }
