@@ -1,49 +1,57 @@
-import type { Named } from "~/data/named";
+import type { Agent, Category } from "~/data";
+import { getAgent } from "~/lib";
 
-export const noAgentsSelected: Named = { name: "No Agents Selected" };
+export const noAgentsSelected: Readonly<Agent> = getAgent("No Agents Selected");
 
-export const controllers: ReadonlyArray<Named> = [
-  { name: "Astra" },
-  { name: "Brimstone" },
-  { name: "Clove" },
-  { name: "Harbor" },
-  { name: "Omen" },
-  { name: "Viper" },
+export const controllers: ReadonlyArray<Agent> = [
+  getAgent("Astra"),
+  getAgent("Brimstone"),
+  getAgent("Clove"),
+  getAgent("Harbor"),
+  getAgent("Omen"),
+  getAgent("Viper"),
 ];
 
-export const duelists: ReadonlyArray<Named> = [
-  { name: "Iso" },
-  { name: "Jett" },
-  { name: "Neon" },
-  { name: "Phoenix" },
-  { name: "Raze" },
-  { name: "Waylay" },
-  { name: "Yoru" },
+export const duelists: ReadonlyArray<Agent> = [
+  getAgent("Iso"),
+  getAgent("Jett"),
+  getAgent("Neon"),
+  getAgent("Phoenix"),
+  getAgent("Raze"),
+  getAgent("Waylay"),
+  getAgent("Yoru"),
 ];
 
-export const initiators: ReadonlyArray<Named> = [
-  { name: "Breach" },
-  { name: "Fade" },
-  { name: "Gekko" },
-  { name: "Kayo" },
-  { name: "Skye" },
-  { name: "Sova" },
-  { name: "Tejo" },
+export const initiators: ReadonlyArray<Agent> = [
+  getAgent("Breach"),
+  getAgent("Fade"),
+  getAgent("Gekko"),
+  getAgent("Kayo"),
+  getAgent("Skye"),
+  getAgent("Sova"),
+  getAgent("Tejo"),
 ];
 
-export const sentinels: ReadonlyArray<Named> = [
-  { name: "Chamber" },
-  { name: "Cypher" },
-  { name: "Deadlock" },
-  { name: "Killjoy" },
-  { name: "Sage" },
-  { name: "Veto" },
-  { name: "Vyse" },
+export const sentinels: ReadonlyArray<Agent> = [
+  getAgent("Chamber"),
+  getAgent("Cypher"),
+  getAgent("Deadlock"),
+  getAgent("Killjoy"),
+  getAgent("Sage"),
+  getAgent("Veto"),
+  getAgent("Vyse"),
 ];
 
-export const agents: ReadonlyArray<Named> = [
+export const agents: ReadonlyArray<Agent> = [
   ...controllers,
   ...duelists,
   ...initiators,
   ...sentinels,
+];
+
+export const agentCategories: ReadonlyArray<Category<Agent>> = [
+  { category: "Controllers", items: controllers },
+  { category: "Duelists", items: duelists },
+  { category: "Initiators", items: initiators },
+  { category: "Sentinels", items: sentinels },
 ];

@@ -2,137 +2,336 @@
 
 import { type ChangeEvent, type ReactNode, useEffect, useReducer } from "react";
 
-import { WeaponCategory, WeaponSettings } from "~/app/weapon/_components";
-import { weaponCategories } from "~/data/category";
-import { Loadout, Shields } from "~/data/loadout";
-import { classic, type Weapon, weapons } from "~/data/weapons";
 import {
-  contains,
-  getAffordable,
-  invertMany,
-  invertOne,
-} from "~/lib/functions";
+  LoadoutSelect,
+  LoadoutSettings,
+  RandomLoadout,
+} from "~/app/weapon/_components";
+import {
+  type Armor,
+  armors,
+  type ArmorSetting,
+  classic,
+  type Loadout,
+  type LoadoutSetting,
+  primaries,
+  type Primary,
+  type Sidearm,
+  sidearms,
+} from "~/data";
+import { contains, getBuyable, invertOne } from "~/lib";
+
+import { Spinner } from "../_components";
+
+/**
+ * Local storage armor key.
+ */
+const armorKey = "armor";
+/**
+ * Local storage loadout key.
+ */
+const loadoutKey = "loadout";
+/**
+ * Local storage money key.
+ */
+const moneyKey = "money";
 
 /**
  * Random weapon UI actions.
  */
 type Action = Readonly<
-  | { type: "GET_WEAPON" }
-  | { type: "SELECT_CATEGORY"; weapons: ReadonlyArray<Weapon> }
-  | { type: "SELECT_WEAPON"; weapon: Weapon }
-  | { type: "SET_LOADOUT"; loadout: Loadout }
+  | { type: "GET_LOADOUT" }
+  | { type: "LOADED" }
+  | { type: "SELECT_ARMOR"; armor: Armor }
+  | { type: "SELECT_PRIMARY"; primary: Primary }
+  | { type: "SELECT_SIDEARM"; sidearm: Sidearm }
+  | { type: "SET_ARMOR"; armor: ArmorSetting }
+  | { type: "SET_LOADOUT"; loadout: LoadoutSetting }
   | { type: "SET_MONEY"; money: number }
-  | { type: "SET_SHIELDS"; shields: Shields }
 >;
 
 /**
  * Random weapon UI state.
  */
-type WeaponState = Readonly<{
-  affordable: ReadonlyArray<Weapon>;
+type LoadoutState = Readonly<{
+  armorSetting: ArmorSetting;
+  isLoading: boolean;
   loadout: Loadout;
+  loadoutSetting: LoadoutSetting;
   money: number;
-  selectable: ReadonlyArray<Weapon>;
-  selected: ReadonlyArray<Weapon>;
-  shields: Shields;
-  weapon: Weapon;
+  selectedArmors: ReadonlyArray<Armor>;
+  selectedPrimaries: ReadonlyArray<Primary>;
+  selectedSidearms: ReadonlyArray<Sidearm>;
 }>;
 
 /**
- * Get selectable weapons from affordable and selected.
+ * Get random loadout.
  *
- * @param {Weapon[]} affordable Weapons the user can afford.
- * @param {Weapon[]} selected Weapons the user has selected.
- * @returns {Weapon[]} Weapons that can be randomly selected.
+ * @param {LoadoutState} state Loadout state.
+ * @returns {Loadout} Random loadout.
  */
-function getSelectable(
-  affordable: ReadonlyArray<Weapon>,
-  selected: ReadonlyArray<Weapon>,
-): ReadonlyArray<Weapon> {
-  return selected.filter((weapon) => contains(weapon, affordable));
-}
+function getLoadout({
+  armorSetting,
+  loadoutSetting,
+  money,
+  selectedArmors,
+  selectedPrimaries,
+  selectedSidearms,
+}: Readonly<LoadoutState>): Readonly<Loadout> {
+  if (armorSetting === "naked") {
+    if (loadoutSetting === "sidearm") {
+      return {
+        sidearm: getBuyable<Sidearm>(selectedSidearms, money) ?? classic,
+      };
+    } else if (loadoutSetting === "primary") {
+      return {
+        primary: getBuyable(selectedPrimaries, money),
+        sidearm: classic,
+      };
+    } else {
+      if (Math.random() <= 0.5) {
+        const primary = getBuyable(selectedPrimaries, money);
+        const remainingMoney = money - (primary?.price ?? 0);
+        const sidearm = getBuyable(selectedSidearms, remainingMoney) ?? classic;
 
-/**
- * Get random weapon from selectable.
- *
- * @param {Weapon[]} selectable Weapons that can be randomly selected.
- */
-function getWeapon(selectable: ReadonlyArray<Weapon>): Weapon {
-  return selectable[Math.floor(Math.random() * selectable.length)] ?? classic;
+        return { primary, sidearm };
+      } else {
+        const sidearm = getBuyable(selectedSidearms, money) ?? classic;
+        const remainingMoney = money - sidearm.price;
+        const primary = getBuyable(selectedPrimaries, remainingMoney);
+
+        return { primary, sidearm };
+      }
+    }
+  } else {
+    if (loadoutSetting === "sidearm") {
+      if (Math.random() <= 0.5) {
+        const sidearm = getBuyable(selectedSidearms, money) ?? classic;
+        const remainingMoney = money - sidearm.price;
+        const armor = getBuyable(selectedArmors, remainingMoney);
+
+        return { armor, sidearm };
+      } else {
+        const armor = getBuyable(selectedArmors, money);
+        const remainingMoney = money - (armor?.price ?? 0);
+        const sidearm = getBuyable(selectedSidearms, remainingMoney) ?? classic;
+
+        return { armor, sidearm };
+      }
+    } else if (loadoutSetting === "primary") {
+      if (Math.random() <= 0.5) {
+        const primary = getBuyable(selectedPrimaries, money);
+        const remainingMoney = money - (primary?.price ?? 0);
+        const armor = getBuyable(selectedArmors, remainingMoney);
+
+        return { armor, primary, sidearm: classic };
+      } else {
+        const armor = getBuyable(selectedArmors, money);
+        const remainingMoney = money - (armor?.price ?? 0);
+        const primary = getBuyable(selectedPrimaries, remainingMoney);
+
+        return { armor, primary, sidearm: classic };
+      }
+    } else {
+      const random = Math.random();
+
+      if (random <= 1 / 6) {
+        const primary = getBuyable(selectedPrimaries, money);
+        let remainingMoney = money - (primary?.price ?? 0);
+        const armor = getBuyable(selectedArmors, remainingMoney);
+        remainingMoney = remainingMoney - (armor?.price ?? 0);
+        const sidearm = getBuyable(selectedSidearms, remainingMoney) ?? classic;
+
+        return { armor, primary, sidearm };
+      } else if (random <= 2 / 6) {
+        const primary = getBuyable(selectedPrimaries, money);
+        let remainingMoney = money - (primary?.price ?? 0);
+        const sidearm = getBuyable(selectedSidearms, remainingMoney) ?? classic;
+        remainingMoney = remainingMoney - sidearm.price;
+        const armor = getBuyable(selectedArmors, remainingMoney);
+
+        return { armor, primary, sidearm };
+      } else if (random <= 3 / 6) {
+        const armor = getBuyable(selectedArmors, money);
+        let remainingMoney = money - (armor?.price ?? 0);
+        const primary = getBuyable(selectedPrimaries, remainingMoney);
+        remainingMoney = remainingMoney - (primary?.price ?? 0);
+        const sidearm = getBuyable(selectedSidearms, remainingMoney) ?? classic;
+
+        return { armor, primary, sidearm };
+      } else if (random <= 4 / 6) {
+        const armor = getBuyable(selectedArmors, money);
+        let remainingMoney = money - (armor?.price ?? 0);
+        const sidearm = getBuyable(selectedSidearms, remainingMoney) ?? classic;
+        remainingMoney = remainingMoney - sidearm.price;
+        const primary = getBuyable(selectedPrimaries, remainingMoney);
+
+        return { armor, primary, sidearm };
+      } else if (random <= 5 / 6) {
+        const sidearm = getBuyable(selectedSidearms, money) ?? classic;
+        let remainingMoney = money - sidearm.price;
+        const armor = getBuyable(selectedArmors, remainingMoney);
+        remainingMoney = remainingMoney - (armor?.price ?? 0);
+        const primary = getBuyable(selectedPrimaries, remainingMoney);
+
+        return { armor, primary, sidearm };
+      } else {
+        const sidearm = getBuyable(selectedSidearms, money) ?? classic;
+        let remainingMoney = money - sidearm.price;
+        const primary = getBuyable(selectedPrimaries, remainingMoney);
+        remainingMoney = remainingMoney - (primary?.price ?? 0);
+        const armor = getBuyable(selectedArmors, remainingMoney);
+
+        return { armor, primary, sidearm };
+      }
+    }
+  }
 }
 
 /**
  * Random weapon state reducer.
  *
- * @param {WeaponState} state Previous state.
+ * @param {LoadoutState} state Previous state.
  * @param {Action} action UI action.
- * @returns {WeaponState} New state.
+ * @returns {LoadoutState} New state.
  */
 function weaponReducer(
-  state: Readonly<WeaponState>,
+  state: Readonly<LoadoutState>,
   action: Readonly<Action>,
-): Readonly<WeaponState> {
+): Readonly<LoadoutState> {
   switch (action.type) {
-    case "GET_WEAPON":
-      return { ...state, weapon: getWeapon(state.selectable) };
-    case "SELECT_CATEGORY": {
-      const selected = invertMany(action.weapons, state.selected);
-      const selectable = getSelectable(state.affordable, selected);
-      const weapon = getWeapon(selectable);
+    case "GET_LOADOUT": {
+      const loadout = getLoadout(state);
 
-      return { ...state, selectable, selected, weapon };
+      return {
+        ...state,
+        loadout,
+      };
     }
-    case "SELECT_WEAPON": {
-      const selected = invertOne(action.weapon, state.selected);
-      const selectable = getSelectable(state.affordable, selected);
-      const weapon = getWeapon(selectable);
+    case "LOADED":
+      return { ...state, isLoading: false };
+    case "SELECT_ARMOR": {
+      const selectedArmors = invertOne(action.armor, state.selectedArmors);
+      const tempState = { ...state, selectedArmors };
+      const loadout = getLoadout(tempState);
 
-      return { ...state, selectable, selected, weapon };
+      return {
+        ...tempState,
+        loadout,
+      };
     }
-    case "SET_LOADOUT":
-      return { ...state, loadout: action.loadout };
+    case "SELECT_PRIMARY": {
+      const selectedPrimaries = invertOne(
+        action.primary,
+        state.selectedPrimaries,
+      );
+      const tempState = { ...state, selectedPrimaries };
+      const loadout = getLoadout(tempState);
+
+      return {
+        ...tempState,
+        loadout,
+      };
+    }
+    case "SELECT_SIDEARM": {
+      const selectedSidearms = invertOne(
+        action.sidearm,
+        state.selectedSidearms,
+      );
+      const tempState = { ...state, selectedSidearms };
+      const loadout = getLoadout(tempState);
+
+      return {
+        ...tempState,
+        loadout,
+      };
+    }
+    case "SET_ARMOR": {
+      const tempState = { ...state, armorSetting: action.armor };
+      const loadout = getLoadout(tempState);
+
+      return {
+        ...tempState,
+        loadout,
+      };
+    }
+    case "SET_LOADOUT": {
+      const tempState = { ...state, loadoutSetting: action.loadout };
+      const loadout = getLoadout(tempState);
+
+      return {
+        ...tempState,
+        loadout,
+      };
+    }
     case "SET_MONEY": {
-      const affordable = getAffordable(action.money, weapons);
-      const selectable = getSelectable(affordable, state.selected);
-      const weapon = getWeapon(selectable);
+      const tempState = { ...state, money: action.money };
+      const loadout = getLoadout(tempState);
 
-      return { ...state, affordable, money: action.money, selectable, weapon };
+      return {
+        ...tempState,
+        loadout,
+      };
     }
-    case "SET_SHIELDS":
-      return { ...state, shields: action.shields };
   }
 }
 
 export default function WeaponPage(): ReactNode {
   const [weaponState, dispatch] = useReducer(weaponReducer, {
-    affordable: weapons,
-    loadout: Loadout.BOTH,
-    money: 9000,
-    selectable: weapons,
-    selected: weapons,
-    shields: Shields.SHIELDS,
-    weapon: classic,
+    armorSetting: "armor",
+    isLoading: true,
+    loadout: {
+      sidearm: classic,
+    },
+    loadoutSetting: "both",
+    money: NaN,
+    selectedArmors: armors,
+    selectedPrimaries: primaries,
+    selectedSidearms: sidearms,
   });
 
-  useEffect(() => dispatch({ type: "GET_WEAPON" }), []);
+  useEffect(() => {
+    const armor = (localStorage.getItem(armorKey) ?? "armor") as ArmorSetting;
+    const loadout = (localStorage.getItem(loadoutKey) ??
+      "both") as LoadoutSetting;
+    const money = parseInt(localStorage.getItem(moneyKey) ?? "9000");
 
-  function saveLoadout(event: ChangeEvent<HTMLInputElement>) {
-    const loadout: Loadout = event.currentTarget.value as Loadout;
-
+    dispatch({ type: "SET_ARMOR", armor });
     dispatch({ type: "SET_LOADOUT", loadout });
-    localStorage.setItem("loadout", loadout);
+    dispatch({ type: "SET_MONEY", money });
+    dispatch({ type: "GET_LOADOUT" });
+    dispatch({ type: "LOADED" });
+  }, []);
+
+  function saveArmor(event: ChangeEvent<HTMLInputElement>) {
+    const armor: ArmorSetting = event.currentTarget.value as ArmorSetting;
+
+    dispatch({ type: "SET_ARMOR", armor });
+    localStorage.setItem(armorKey, armor);
   }
 
-  function saveShields(event: ChangeEvent<HTMLInputElement>) {
-    const shields: Shields = event.currentTarget.value as Shields;
+  function saveLoadout(event: ChangeEvent<HTMLInputElement>) {
+    const loadout: LoadoutSetting = event.currentTarget.value as LoadoutSetting;
 
-    dispatch({ type: "SET_SHIELDS", shields });
-    localStorage.setItem("shields", shields);
+    dispatch({ type: "SET_LOADOUT", loadout });
+    localStorage.setItem(loadoutKey, loadout);
+  }
+
+  function saveMoney(event: ChangeEvent<HTMLInputElement>) {
+    const value = event.currentTarget.value || "0";
+    const money = parseInt(value);
+
+    dispatch({ type: "SET_MONEY", money });
+    localStorage.setItem(moneyKey, value);
+  }
+
+  if (weaponState.isLoading) {
+    return <Spinner />;
   }
 
   return (
     <>
-      <h1 className="text-center">Valorant Weapons</h1>
+      <h1 className="mb-6 text-center">Valorant Weapons</h1>
 
       <p className="info">
         Get a random weapon from the list below.
@@ -144,36 +343,42 @@ export default function WeaponPage(): ReactNode {
 
       <hr />
 
-      <WeaponSettings
-        getWeapon={() => dispatch({ type: "GET_WEAPON" })}
-        loadout={weaponState.loadout}
-        money={weaponState.money}
-        setLoadout={saveLoadout}
-        setMoney={(money) => dispatch({ type: "SET_MONEY", money })}
-        setShields={saveShields}
-        shields={weaponState.shields}
-        weapon={weaponState.weapon}
-      />
+      <div className="flex flex-row justify-between gap-8">
+        <RandomLoadout
+          getLoadout={() => dispatch({ type: "GET_LOADOUT" })}
+          loadout={weaponState.loadout}
+          loadoutSetting={weaponState.loadoutSetting}
+        />
+
+        <LoadoutSettings
+          armorSetting={weaponState.armorSetting}
+          loadoutSetting={weaponState.loadoutSetting}
+          money={weaponState.money}
+          setArmor={saveArmor}
+          setLoadout={saveLoadout}
+          setMoney={saveMoney}
+        />
+      </div>
 
       <hr />
 
-      <div className="weapons-select">
-        {weaponCategories.map((category) => (
-          <WeaponCategory
-            key={category.category}
-            category={category.category}
-            isAffordable={(weapon) => contains(weapon, weaponState.affordable)}
-            isSelected={(weapon) => contains(weapon, weaponState.selected)}
-            items={category.items}
-            onCategoryClick={() =>
-              dispatch({ type: "SELECT_CATEGORY", weapons: category.items })
-            }
-            onWeaponClick={(weapon) =>
-              dispatch({ type: "SELECT_WEAPON", weapon })
-            }
-          />
-        ))}
-      </div>
+      <LoadoutSelect
+        isAffordable={(weapon) => weapon.price <= weaponState.money}
+        isArmorSelected={(armor) => contains(armor, weaponState.selectedArmors)}
+        isPrimarySelected={(primary) =>
+          contains(primary, weaponState.selectedPrimaries)
+        }
+        isSidearmSelected={(sidearm) =>
+          contains(sidearm, weaponState.selectedSidearms)
+        }
+        onArmorSelect={(armor) => dispatch({ type: "SELECT_ARMOR", armor })}
+        onPrimarySelect={(primary) =>
+          dispatch({ type: "SELECT_PRIMARY", primary })
+        }
+        onSidearmSelect={(sidearm) =>
+          dispatch({ type: "SELECT_SIDEARM", sidearm })
+        }
+      />
     </>
   );
 }

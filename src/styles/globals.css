@@ -38,7 +38,7 @@ header a {
 }
 
 header h1 {
-  @apply leading-normal;
+  @apply leading-relaxed;
 }
 
 nav {
@@ -245,15 +245,6 @@ select {
   @apply text-ctp-subtext0;
 }
 
-.random {
-  @apply flex;
-  @apply flex-col;
-  @apply gap-4;
-}
-
-.selected {
-}
-
 .unselected {
   @apply brightness-50;
 }
@@ -301,90 +292,47 @@ select {
   @apply justify-between;
 }
 
-.agents-select {
-}
+/* ************************************************************************** *
+ *                                Loadout Page                                *
+ * ************************************************************************** */
 
-/* ****************************** Weapon Page ******************************* */
-
-.affordable.weapon {
-  @apply border-ctp-green;
-}
-
-.affordable .weapon-price {
-  @apply text-ctp-green;
-}
+/* ******************************** Loadout ********************************* */
 
 .loadout {
-  @apply bg-ctp-surface0;
+  @apply flex;
+  @apply flex-col;
+  @apply gap-4;
 }
 
-.loadout label {
+.loadout-item {
+  @apply flex;
+  @apply flex-col;
+  @apply gap-4;
+}
+
+.loadout-item-image {
+  @apply flex;
+  @apply flex-col;
+  @apply grow;
+  @apply justify-center;
+}
+
+.loadout-items {
+  @apply flex;
+  @apply flex-row;
+  @apply gap-4;
+}
+
+/* **************************** Loadout Settings **************************** */
+
+.loadout-setting label {
   @apply hover:bg-ctp-red/30;
   @apply cursor-pointer;
 }
 
-.money {
+.money-setting label {
   @apply bg-ctp-surface1;
-}
-
-.money button {
-  @apply bg-ctp-surface1;
-  @apply hover:bg-ctp-surface2;
-  @apply p-2;
-  @apply rounded-l-none;
-  @apply rounded-r-lg;
-}
-
-.money input {
-  @apply bg-ctp-surface0;
-}
-
-.random-weapon-container {
-  @apply flex;
-  @apply h-64;
-  @apply items-center;
-  @apply justify-center;
-  @apply w-64;
-}
-
-.unaffordable.weapon {
-  @apply border-ctp-red;
-}
-
-.unaffordable .weapon-price {
-  @apply text-ctp-red;
-}
-
-.weapon {
-  @apply bg-ctp-surface0;
-  @apply hover:bg-ctp-surface1;
-  @apply border;
-  @apply flex;
-  @apply flex-col;
-  @apply gap-2;
-  @apply p-2;
-  @apply rounded-lg;
-  @apply shadow-md;
-}
-
-.weapon-category-heading {
-  @apply row-start-1;
-  @apply text-center;
-}
-
-.weapon-image-container {
-  @apply flex;
-  @apply grow;
-  @apply items-center;
-  @apply justify-center;
-}
-
-.weapon-name {
-}
-
-.weapon-price {
-  @apply font-mono;
-  @apply text-sm;
+  @apply rounded-l-lg;
 }
 
 .weapon-setting {
@@ -395,6 +343,7 @@ select {
 }
 
 .weapon-setting form {
+  @apply bg-ctp-surface0;
   @apply border;
   @apply border-ctp-red;
   @apply flex;
@@ -431,18 +380,74 @@ select {
   @apply gap-8;
 }
 
-.weapons-select {
-  @apply gap-4;
-  @apply grid;
-  @apply grid-flow-col;
-  @apply grid-cols-6;
-  @apply grid-rows-[auto_1fr_1fr_1fr_1fr_1fr];
-  @apply mt-4;
-  @apply mb-8;
+/* *************************** Loadout Selection **************************** */
+
+.affordable.item {
+  @apply border-ctp-green;
 }
 
-.weapons {
+.affordable .item-price {
+  @apply text-ctp-green;
+}
+
+.item {
+  @apply bg-ctp-surface0;
+  @apply hover:bg-ctp-surface1;
+  @apply border;
+  @apply flex;
+  @apply flex-1;
+  @apply flex-col;
+  @apply gap-2;
+  @apply grow;
+  @apply p-2;
+  @apply rounded-lg;
+  @apply shadow-md;
+  @apply w-full;
+}
+
+.item-image {
+  @apply flex;
+  @apply grow;
+  @apply items-center;
+  @apply justify-center;
+}
+
+.item-price {
+  @apply font-mono;
+  @apply text-sm;
+}
+
+.item-text {
+  @apply flex;
+  @apply flex-col;
+  @apply items-end;
+}
+
+.loadout-column {
+  @apply flex;
+  @apply flex-col;
+  @apply gap-2;
+  @apply items-center;
+  @apply w-full;
+}
+
+.loadout-row {
   @apply flex;
   @apply flex-row;
-  @apply justify-between;
+  @apply gap-2;
+}
+
+.loadout-select {
+  @apply flex;
+  @apply flex-row;
+  @apply gap-8;
+  @apply mb-12;
+}
+
+.unaffordable.item {
+  @apply border-ctp-red;
+}
+
+.unaffordable .item-price {
+  @apply text-ctp-red;
 }

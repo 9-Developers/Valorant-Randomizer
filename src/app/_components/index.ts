@@ -1,4 +1,5 @@
-export { Header } from "./header";
+export * from "./header";
 export * from "./icons";
-export { Settings } from "./settings";
-export { ThemeSwitcher } from "./theme-switcher";
+export * from "./settings";
+export * from "./spinner";
+export * from "./theme-switcher";

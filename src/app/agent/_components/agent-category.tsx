@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 
 import { AgentIcon } from "~/app/agent/_components";
-import { type Named } from "~/data/named";
+import { type Agent } from "~/data";
 
 export function AgentCategory({
+  agents,
   category,
   isSelected,
-  items,
   onAgentClick,
   onCategoryClick,
 }: Readonly<{
+  agents: ReadonlyArray<Agent>;
   category: string;
-  isSelected: (weapon: Named) => boolean;
-  items: ReadonlyArray<Named>;
-  onAgentClick: (agent: Named) => void;
+  isSelected: (agent: Agent) => boolean;
+  onAgentClick: (agent: Agent) => void;
   onCategoryClick: () => void;
 }>): ReactNode {
   return (
@@ -21,13 +21,14 @@ export function AgentCategory({
       <h2 className="clickable" onClick={onCategoryClick}>
         {category}
       </h2>
+
       <div className="agent-category">
-        {items.map((item) => (
+        {agents.map((agent) => (
           <AgentIcon
-            agent={item.name}
-            key={item.name}
-            isSelected={isSelected(item)}
-            onClick={() => onAgentClick(item)}
+            agent={agent}
+            key={agent.name}
+            isSelected={isSelected(agent)}
+            onClick={() => onAgentClick(agent)}
           />
         ))}
       </div>
