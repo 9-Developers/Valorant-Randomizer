@@ -5,13 +5,11 @@ include:
 # Check job
 check:
   before_script:
-    - npm install --global corepack@latest
-    - corepack enable pnpm
-    - pnpm install
+    - bun install
 
-  image: node:lts
+  image: oven/bun:1.3
 
   script:
-    - pnpm run check
+    - bun check
 
   stage: test
