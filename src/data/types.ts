@@ -33,18 +33,6 @@ export type Primary = Buyable & { type: "primary" };
 export type Sidearm = Buyable & { type: "sidearm" };
 
 /**
- * Random loadout.
- */
-export type Loadout = Readonly<{
-  /** Optional armor. */
-  armor?: Armor;
-  /** Optional primary. */
-  primary?: Primary;
-  /** Sidearm. */
-  sidearm: Sidearm;
-}>;
-
-/**
  * Category of named items.
  */
 export type Category<T extends Named> = Readonly<{
@@ -62,4 +50,14 @@ export type ArmorSetting = "armor" | "naked";
 /**
  * Loadout option.
  */
-export type LoadoutSetting = "both" | "primary" | "sidearm";
+export type LoadoutSetting = "both" | "primary" | "sidearm" | "weapon";
+
+/**
+ * Result of a random "purchase".
+ */
+export type RandomResult<T> = Readonly<{
+  /** Random item. */
+  item: T;
+  /** Remaining money after "purchase". */
+  money: number;
+}>;

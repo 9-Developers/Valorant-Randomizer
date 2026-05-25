@@ -1,4 +1,4 @@
-import type { Buyable, Named } from "~/data/types";
+import type { Buyable, Named, RandomResult } from "~/data/types";
 
 /**
  * Check if a list contains an item.
@@ -24,10 +24,15 @@ export function contains<T extends Named>(
 export function getBuyable<T extends Buyable>(
   selected: ReadonlyArray<T>,
   money: Readonly<number>,
-): Readonly<T | undefined> {
+): RandomResult<T | undefined> {
   const affordable = selected.filter((buyable) => buyable.price <= money);
+  const item: T | undefined =
+    affordable[Math.floor(Math.random() * affordable.length)];
 
-  return affordable[Math.floor(Math.random() * affordable.length)];
+  return {
+    item,
+    money: money - (item?.price ?? 0),
+  };
 }
 
 /**

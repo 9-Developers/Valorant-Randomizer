@@ -3,10 +3,10 @@ import "~/styles/globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { type Metadata } from "next";
-import { ThemeProvider } from "next-themes";
 import { type ReactNode } from "react";
 
 import { Header } from "~/app/_components";
+import { ThemeProvider } from "~/providers";
 
 export const metadata: Metadata = {
   title: "Valorant randomizer",
@@ -20,18 +20,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <ThemeProvider
-          attribute="class"
-          themes={["dark", "frappe", "latte", "light", "macchiato", "mocha"]}
-          value={{
-            dark: "mocha",
-            frappe: "frappe",
-            latte: "latte",
-            light: "latte",
-            macchiato: "macchiato",
-            mocha: "mocha",
-          }}
-        >
+        <ThemeProvider>
           <Header />
           <main>{children}</main>
         </ThemeProvider>

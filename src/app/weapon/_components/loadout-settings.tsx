@@ -64,14 +64,14 @@ export function LoadoutSettings({
 
         <form className="loadout-setting">
           <input
-            checked={loadoutSetting === "both"}
-            id="loadout-both"
-            name="both"
+            checked={loadoutSetting === "weapon"}
+            id="loadout-weapon"
+            name="weapon"
             onChange={setLoadout}
             type="radio"
-            value="both"
+            value="weapon"
           />
-          <label htmlFor="loadout-both">Sidearm & Primary</label>
+          <label htmlFor="loadout-weapon">Any weapon</label>
 
           <input
             checked={loadoutSetting === "sidearm"}
@@ -92,6 +92,16 @@ export function LoadoutSettings({
             value="primary"
           />
           <label htmlFor="loadout-primary">Primary only</label>
+
+          <input
+            checked={loadoutSetting === "both"}
+            id="loadout-both"
+            name="both"
+            onChange={setLoadout}
+            type="radio"
+            value="both"
+          />
+          <label htmlFor="loadout-both">Sidearm & Primary</label>
         </form>
       </div>
     </div>
