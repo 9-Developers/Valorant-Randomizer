@@ -18,6 +18,16 @@ and this project adheres to
 
 ### Removed
 
+## [2.2.0] - 2026-05-24
+
+### Added
+
+- Add new agent Miks
+
+### Changed
+
+- Optimize agent images
+
 ## [2.0.0] - 2026-03-18
 
 ### Added

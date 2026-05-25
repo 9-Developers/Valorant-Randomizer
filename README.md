@@ -8,7 +8,6 @@ Valorant randomizer is a website that allows you to get a random agent or
 weapon, and even includes a fun drinking game!
 
 [Production site][4]
-[Development/preview site][5]
 
 ## Contributing
 
@@ -19,4 +18,3 @@ To add or update an image, place it in the correct folder under
 [2]: https://opensource.org/license/bsd-3-clause
 [3]: https://gitlab.com/9developers/9dev.tech/-/pipelines
 [4]: htts://limpdick.io
-[5]: https://valorant-randomizer-sand.vercel.app
