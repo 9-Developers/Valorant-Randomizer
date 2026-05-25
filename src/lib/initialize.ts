@@ -7,7 +7,7 @@ import type { Agent, Armor, Primary, Sidearm } from "~/data";
  * @returns {string} Icon image path for an agent.
  */
 function getAgentIconPath(agent: string): string {
-  return `/images/agents/icons/${agent}.webp`;
+  return `/images/agents/icons/${agent}.png`;
 }
 
 /**
@@ -17,7 +17,7 @@ function getAgentIconPath(agent: string): string {
  * @returns {string} Portrait image path for an agent.
  */
 function getAgentPortraitPath(agent: string): string {
-  return `/images/agents/portraits/${agent}.webp`;
+  return `/images/agents/portraits/${agent}.png`;
 }
 
 /**

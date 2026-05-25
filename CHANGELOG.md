@@ -18,6 +18,26 @@ and this project adheres to
 
 ### Removed
 
+## [2.3.0] - 2026-05-25
+
+### Added
+
+- Any weapon loadout option
+
+### Changed
+
+- Updated weapon state to be more type safe
+
+## [2.2.0] - 2026-05-24
+
+### Added
+
+- Add new agent Miks
+
+### Changed
+
+- Optimize agent images
+
 ## [2.0.0] - 2026-03-18
 
 ### Added

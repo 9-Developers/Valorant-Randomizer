@@ -105,7 +105,7 @@ export default function AgentPage(): ReactNode {
             src={agentState.agent.portrait}
             alt={agentState.agent.name + " portrait"}
             style={{ objectFit: "contain" }}
-            height={256}
+            height={233}
             width={256}
           />
 

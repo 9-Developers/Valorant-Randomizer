@@ -8,6 +8,7 @@ export const controllers: ReadonlyArray<Agent> = [
   getAgent("Brimstone"),
   getAgent("Clove"),
   getAgent("Harbor"),
+  getAgent("Miks"),
   getAgent("Omen"),
   getAgent("Viper"),
 ];

@@ -1,4 +1,5 @@
 export * from "./angle-down-icon";
+export * from "./discord-icon";
 export * from "./gitlab-icon";
 export * from "./search-icon";
 export * from "./theme-auto-icon";
