@@ -22,11 +22,11 @@ export function SelectIcon({
     <div className={containerClassName} onClick={onClick}>
       <div className="item-image">
         <Image
-          src={weapon.icon}
+          src={size === "large" ? weapon.portrait : weapon.icon}
           alt={weapon.name}
           style={{ objectFit: "contain" }}
           width={size === "large" ? 256 : 128}
-          height={size === "large" ? 92 : 128}
+          height={size === "large" ? 256 : 128}
         />
       </div>
 

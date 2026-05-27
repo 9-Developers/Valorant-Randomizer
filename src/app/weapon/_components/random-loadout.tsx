@@ -26,7 +26,7 @@ export function RandomLoadout({
         {state.primary && (
           <LoadoutItem
             name={state.primary.name}
-            icon={state.primary.icon}
+            icon={state.primary.portrait}
             size="large"
           />
         )}
@@ -35,7 +35,7 @@ export function RandomLoadout({
       state.primary ? (
         <LoadoutItem
           name={state.primary.name}
-          icon={state.primary.icon}
+          icon={state.primary.portrait}
           size="large"
         />
       ) : null
@@ -48,7 +48,7 @@ export function RandomLoadout({
     ) : (
       <LoadoutItem
         name={state.weapon.name}
-        icon={state.weapon.icon}
+        icon={state.weapon.portrait}
         size="large"
       />
     );
