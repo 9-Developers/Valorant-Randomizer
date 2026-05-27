@@ -329,6 +329,24 @@ select {
   @apply cursor-pointer;
 }
 
+.loadout-setting label:after {
+  @apply absolute;
+  @apply bg-ctp-overlay0;
+  @apply hidden;
+  @apply -mt-26;
+  @apply mx-auto;
+  @apply p-2;
+  @apply rounded-lg;
+  @apply shadow-ctp-overlay0;
+  @apply shadow-md/30;
+}
+
+.loadout-setting label:hover:after {
+  @apply block;
+  @apply -translate-x-1/2;
+  @apply z-50;
+}
+
 .money-setting label {
   @apply bg-ctp-surface1;
   @apply rounded-l-lg;

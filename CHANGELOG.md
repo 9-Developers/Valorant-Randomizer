@@ -18,6 +18,16 @@ and this project adheres to
 
 ### Removed
 
+## [2.4.0] - 2026-05-27
+
+### Added
+
+- Add tooltips to loadout setting labels
+
+### Changed
+
+- Optimized weapon images
+
 ## [2.3.0] - 2026-05-25
 
 ### Added

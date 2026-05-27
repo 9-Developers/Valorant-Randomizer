@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from "react";
+import { type ChangeEvent, type ReactNode, useState } from "react";
 
 import type { ArmorSetting, LoadoutSetting } from "~/data";
 
@@ -49,7 +49,12 @@ export function LoadoutSettings({
             type="radio"
             value="armor"
           />
-          <label htmlFor="loadout-armor">Buy armor</label>
+          <label
+            className="after:content-['The_randomizer_will_choose_armor_for_your_loadout_based_on_your_available_money']"
+            htmlFor="loadout-armor"
+          >
+            Buy armor
+          </label>
 
           <input
             checked={armorSetting === "naked"}
@@ -59,7 +64,12 @@ export function LoadoutSettings({
             type="radio"
             value="naked"
           />
-          <label htmlFor="loadout-naked">Don&#39;t buy armor</label>
+          <label
+            className="after:content-['The_randomizer_will_not_choose_armor_for_your_loadout']"
+            htmlFor="loadout-naked"
+          >
+            Don&#39;t buy armor
+          </label>
         </form>
 
         <form className="loadout-setting">
@@ -71,7 +81,12 @@ export function LoadoutSettings({
             type="radio"
             value="weapon"
           />
-          <label htmlFor="loadout-weapon">Any weapon</label>
+          <label
+            className="after:content-['The_randomizer_will_choose_any_one_(1)_random_weapon_from_all_selected_weapons_based_on_the_available_money,_or_fall_back_to_the_Classic']"
+            htmlFor="loadout-weapon"
+          >
+            Any weapon
+          </label>
 
           <input
             checked={loadoutSetting === "sidearm"}
@@ -81,7 +96,12 @@ export function LoadoutSettings({
             type="radio"
             value="sidearm"
           />
-          <label htmlFor="loadout-sidearm">Sidearm only</label>
+          <label
+            className="after:content-['The_randomizer_will_choose_any_selected_sidearm_based_on_the_available_money,_or_fall_back_to_the_Classic']"
+            htmlFor="loadout-sidearm"
+          >
+            Sidearm only
+          </label>
 
           <input
             checked={loadoutSetting === "primary"}
@@ -91,7 +111,12 @@ export function LoadoutSettings({
             type="radio"
             value="primary"
           />
-          <label htmlFor="loadout-primary">Primary only</label>
+          <label
+            className="after:content-['The_randomizer_will_choose_any_selected_primary_(non-sidearm)_weapon_based_on_the_available_money']"
+            htmlFor="loadout-primary"
+          >
+            Primary only
+          </label>
 
           <input
             checked={loadoutSetting === "both"}
@@ -101,7 +126,12 @@ export function LoadoutSettings({
             type="radio"
             value="both"
           />
-          <label htmlFor="loadout-both">Sidearm & Primary</label>
+          <label
+            className="after:content-['The_randomizer_will_attempt_to_choose_a_random_sidearm_and_primary_from_the_selected_weapons_based_on_the_available_money']"
+            htmlFor="loadout-both"
+          >
+            Sidearm & Primary
+          </label>
         </form>
       </div>
     </div>
