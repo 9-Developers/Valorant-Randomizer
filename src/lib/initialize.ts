@@ -1,53 +1,19 @@
 import type { Agent, Armor, Primary, Sidearm } from "~/data";
 
 /**
- * Get the icon image path for an agent.
+ * Get the image path for an item.
  *
- * @param {string} agent Agent name to get icon path for.
- * @returns {string} Icon image path for an agent.
+ * @param item Item to get image path for.
+ * @param folder Type of the item (folder the image is in).
+ * @param size Image size.
+ * @returns {string} Image path.
  */
-function getAgentIconPath(agent: string): string {
-  return `/images/agents/icons/${agent}.png`;
-}
-
-/**
- * Get the portrait image path for an agent.
- *
- * @param {string} agent Agent name to get portrait path for.
- * @returns {string} Portrait image path for an agent.
- */
-function getAgentPortraitPath(agent: string): string {
-  return `/images/agents/portraits/${agent}.png`;
-}
-
-/**
- * Get the icon image path for armor.
- *
- * @param {string} armor Armor name to get icon path for.
- * @return {string} Icon image path for armor.
- */
-function getArmorIconPath(armor: string): string {
-  return `/images/armors/${armor}.webp`;
-}
-
-/**
- * Get the icon image path for a primary.
- *
- * @param {string} primary Primary name to get icon path for.
- * @return {string} Icon image path for a primary.
- */
-function getPrimaryIconPath(primary: string): string {
-  return `/images/primaries/${primary}.webp`;
-}
-
-/**
- * Get the icon image path for a sidearm.
- *
- * @param {string} sidearm Sidearm name to get icon path for.
- * @return {string} Icon image path for a sidearm.
- */
-function getSidearmIconPath(sidearm: string): string {
-  return `/images/sidearms/${sidearm}.webp`;
+function getPath(
+  item: Readonly<string>,
+  folder: "agents" | "armors" | "primaries" | "roles" | "sidearms",
+  size: "icon" | "portrait",
+): Readonly<string> {
+  return `/images/${folder}/${size}s/${item}.png`;
 }
 
 /**
@@ -60,7 +26,8 @@ function getSidearmIconPath(sidearm: string): string {
 export function getArmor(armor: string, price: number): Armor {
   return {
     name: armor,
-    icon: getArmorIconPath(armor),
+    icon: getPath(armor, "armors", "icon"),
+    portrait: getPath(armor, "armors", "portrait"),
     price: price,
     type: "armor",
   };
@@ -75,39 +42,41 @@ export function getArmor(armor: string, price: number): Armor {
 export function getAgent(agent: string): Agent {
   return {
     name: agent,
-    icon: getAgentIconPath(agent),
-    portrait: getAgentPortraitPath(agent),
+    icon: getPath(agent, "agents", "icon"),
+    portrait: getPath(agent, "agents", "portrait"),
     type: "agent",
   };
 }
 
 /**
- * Get a weapon.
+ * Get a primary weapon.
  *
  * @param {string} weapon Weapon name.
  * @param {number} price Weapon price.
- * @returns {Buyable} Weapon.
+ * @returns {Primary} Primary.
  */
 export function getPrimary(weapon: string, price: number): Primary {
   return {
     name: weapon,
-    icon: getPrimaryIconPath(weapon),
+    icon: getPath(weapon, "primaries", "icon"),
+    portrait: getPath(weapon, "primaries", "portrait"),
     price: price,
     type: "primary",
   };
 }
 
 /**
- * Get a weapon.
+ * Get a sidearm.
  *
- * @param {string} weapon Weapon name.
- * @param {number} price Weapon price.
- * @returns {Buyable} Weapon.
+ * @param {string} weapon Sidearm name.
+ * @param {number} price Sidearm price.
+ * @returns {Sidearm} Sidearm.
  */
 export function getSidearm(weapon: string, price: number): Sidearm {
   return {
     name: weapon,
-    icon: getSidearmIconPath(weapon),
+    icon: getPath(weapon, "sidearms", "icon"),
+    portrait: getPath(weapon, "sidearms", "portrait"),
     price: price,
     type: "sidearm",
   };

@@ -6,14 +6,14 @@ export type Named = Readonly<{
   name: string;
   /** Icon file path (e.g. "/images/agents/icons/Jett.webp"). */
   icon: string;
+  /** Portrait file path (e.g. "/images/agents/portraits/Jett.webp"). */
+  portrait: string;
 }>;
 
 /**
  * Agent data.
  */
 export type Agent = Named & {
-  /** Portrait file path (e.g. "/images/agents/portraits/Jett.webp"). */
-  portrait: string;
   type: "agent";
 };
 
@@ -26,10 +26,19 @@ export type Buyable = Named &
     price: number;
   }>;
 
+/**
+ * Armor buyable.
+ */
 export type Armor = Buyable & { type: "armor" };
 
+/**
+ * Primary weapon buyable.
+ */
 export type Primary = Buyable & { type: "primary" };
 
+/**
+ * Sidearm buyable.
+ */
 export type Sidearm = Buyable & { type: "sidearm" };
 
 /**

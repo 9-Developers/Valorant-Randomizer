@@ -7,5 +7,5 @@ import { getArmor } from "~/lib";
 export const armors: ReadonlyArray<Armor> = [
   getArmor("Light Armor", 400),
   getArmor("Regen Shield", 650),
-  getArmor("Full Armor", 1000),
+  getArmor("Heavy Armor", 1000),
 ];
