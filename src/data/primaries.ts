@@ -17,6 +17,7 @@ export const rifles: ReadonlyArray<Primary> = [
   getPrimary("Guardian", 2250),
   getPrimary("Phantom", 2900),
   getPrimary("Vandal", 2900),
+  getPrimary("Warden", 2900),
 ];
 
 /**
