@@ -9,7 +9,7 @@ export default function AboutPage(): ReactNode {
     <>
       <div className="logo">
         <Image
-          src="/images/Valorant Randomizer.webp"
+          src="/images/Valorant Randomizer.png"
           alt="Valorant Randomizer logo"
           style={{ objectFit: "contain" }}
           width={192}
