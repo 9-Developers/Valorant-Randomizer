@@ -1,0 +1,50 @@
+{% import "icons.html" as icons -%}
+
+<div class="logo">
+    <img 
+        alt="Valorant Randomizer logo"
+        src="{{ crate::static_assets::url("images/Valorant Randomizer.png") }}"
+        width="192"
+        height="192"
+    >
+    <h1>Valorant Randomizer</h1>
+</div>
+
+<h2>About</h2>
+
+<p class="about-copy">
+    Valorant randomizer allows you to get a random agent, weapon, or entire loadout.
+    Use the nav bar to go to either the agent or weapon page, or to change the theme.
+    The title at the top of the screen will bring you back here.
+</p>
+
+<h2>Get help</h2>
+
+<div class="links">
+    <a href="https://discord.gg/KTgshSbEUU" target="_blank" rel="noopener noreferrer">
+        {{ icons::discord() }}
+        <span>Get support on Discord</span>
+    </a>
+
+    <a
+        href="https://github.com/9-Developers/Valorant-Randomizer/issues/"
+        rel="noopener noreferrer"
+        target="_blank"
+    >
+        {{ icons::github() }}
+        <span>File a bug report on GitHub</span>
+    </a>
+</div>
+
+<h2>Contribute</h2>
+
+<div class="links">
+    <a 
+        href="https://github.com/9-Developers/Valorant-Randomizer"
+        rel="noopener noreferrer"
+        target="_blank"
+    >
+        {{ icons::github() }}
+        <span>Source code</span>
+    </a>
+</div>

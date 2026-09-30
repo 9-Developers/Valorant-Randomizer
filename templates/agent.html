@@ -1,0 +1,38 @@
+<form id="agent-form" action="/agent" method="post" hx-post="/agent" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="find fieldset" hx-status:4xx="swap:none" hx-status:5xx="swap:none" autocomplete="off">
+  <fieldset class="randomizer-controls">
+    <legend class="sr-only">Agent randomizer</legend>
+    {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
+    <h1 class="page-title">Valorant Agents</h1>
+    <p class="info">Get a random agent from the list below.<br>All agents are selected by default. Click a heading to toggle its category, or an individual agent to toggle them.</p>
+    <hr>
+    <div class="agents">
+      <section class="loadout" aria-label="Random agent">
+        <h2>Random agent</h2>
+        <div class="result" aria-live="polite" aria-atomic="true">
+          <h3>{{ result_name }}</h3>
+          {% if has_agent %}
+          <img class="agent-portrait" src="{{ result_portrait }}" alt="{{ result_name }} portrait" width="256" height="233">
+          {% else %}
+          <p class="empty-state">Select an agent or category to get started.</p>
+          {% endif %}
+        </div>
+        <button class="action" id="roll-agent" type="submit" name="action" value="roll">New agent</button>
+      </section>
+      <div class="agents-select">
+        {% for category in categories %}
+        <section class="agent-group">
+          <h2><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}"><img class="role-icon" src="{{ category.role_icon() }}" alt="" width="24" height="24"><span class="category-name">{{ category.name }}</span><span class="category-count">· {{ category.selected_count() }}/{{ category.items.len() }}<span class="sr-only"> selected</span></span></button></h2>
+          <div class="agent-category">
+            {% for item in category.items %}
+            <button class="agent" id="agent-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}">
+              <img src="{{ item.icon }}" alt="" width="80" height="80" loading="lazy">
+              <span class="agent-name">{{ item.name }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </section>
+        {% endfor %}
+      </div>
+    </div>
+  </fieldset>
+</form>

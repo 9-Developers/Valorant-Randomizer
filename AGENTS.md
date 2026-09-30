@@ -2,51 +2,93 @@
 
 ## Stack
 
-- **Next.js 16** App Router, Turbopack dev (`next dev --turbo`)
-- **React 19**, **TypeScript 6** (strict, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`)
-- **Tailwind CSS v4** + `@catppuccin/tailwindcss` (Catppuccin Mocha theme)
-- **Bun** 1.3 (package manager; `bun.lock` committed)
-- **Vercel** (Analytics + Speed Insights)
-- **No tests**, no test framework
+- Rust 2024, pinned to Rust 1.99.1 by `rust-toolchain.toml`.
+- Axum HTTP server with Askama HTML templates and vendored HTMX.
+- Tailwind CSS with Catppuccin themes; `build.rs` invokes the standalone CLI.
+- Static typed game catalogs; no database or required runtime environment.
+- Public assets and templates embedded into the `valorant-randomizer` executable.
+- Forgejo Actions on FreeBSD runners and Railway deployment using Railpack.
+
+The architecture follows the Rust version of `../ixirsii.tech`, without its
+database, authentication, or blog-specific features. There is no Next.js,
+React, TypeScript, Bun, or Vercel runtime.
 
 ## Commands
 
-| Command | What it does |
-|---------|-------------|
-| `bun dev` | Dev server (Turbopack) |
-| `bun build` | Production build |
-| `bun preview` | Build + start |
-| `bun check` | **CI gate** — `eslint && tsc --noEmit` (run before push) |
-| `bun fix` | `eslint --fix` |
+| Command | Purpose |
+| --- | --- |
+| `cargo run --locked` | Build and start the local server |
+| `cargo build --release --locked` | Build the standalone production executable |
+| `cargo fmt --all` | Format Rust source |
+| `cargo fmt --all -- --check` | Check formatting |
+| `cargo clippy --all-targets --locked -- -D warnings` | Lint all targets |
+| `cargo test --locked` | Run the Rust tests |
 
-Run `bun check` before every commit. It's the only verification step.
+Run formatting, Clippy, and tests before every commit. Commit `Cargo.lock`.
+The build embeds public assets, so changes to assets or templates require a
+rebuild. Install standalone Tailwind CSS CLI 4.3.4 as `tailwindcss` on `PATH`
+before building locally. No JavaScript package installation is needed.
 
-## Env
+## Environment
 
-- Schema in `src/env.js` using `@t3-oss/env-nextjs` + zod
-- Set `SKIP_ENV_VALIDATION=1` to bypass env checks (e.g., Docker)
-- `.env` is ignored; `.env*.local` is ignored
-- Only required variable: `NODE_ENV`
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `0.0.0.0` | Listen address |
+| `PORT` | `3000` | Listen port |
+| `RUST_LOG` | `info` | Tracing filter |
+
+No environment variable is required. A local `.env` is loaded when present;
+exported values take precedence. Invalid supplied values fail startup. Preserve
+existing `.env` files; they are ignored by Git. Do not copy secrets
+into `public/` because its contents are compiled into the executable.
 
 ## Architecture
 
-- **Path alias:** `~/*` → `./src/*`
-- **Routes:** `/agent` (agents page), `/weapon` (weapon/loadout page), `/about` (info page), `/` redirects to `/agent`
-- **Data:** `src/data/` — static typed arrays (`agents.ts`, `primaries.ts`, `sidearms.ts`, `armors.ts`)
-- **Lib:** `src/lib/` — `functions.ts` (random selection, filtering by credits), `initialize.ts` (default state with random picks)
-- **Components:** `src/app/_components/` (`header.tsx`, `settings.tsx`, `spinner.tsx`, `theme-switcher.tsx`)
-- **Provider:** `src/providers/theme-provider.tsx` (next-themes wrapper)
-- **Assets:** Game images in `assets/` (agents, primaries, sidearms, armors, roles); public images in `public/images/`
-- **Styling:** Tailwind utility classes + `@apply` in `src/styles/globals.css`; `prettier-plugin-tailwindcss` auto-sorts classes
+- `src/main.rs` is the entrypoint and HTTP routing layer.
+- `src/observability.rs` owns JSON logging, optional OTLP logs/metrics, and request
+  middleware. `observability/README.md` documents configuration and the dashboard.
+  Preserve finite route/method labels, omit client data, and keep export off by
+  default. Never forward SDK/exporter diagnostic events into the OTLP log bridge.
+- Rust modules under `src/` contain the game catalogs and randomization rules.
+- `templates/` contains Askama pages and HTMX fragments.
+- `public/` contains browser scripts, CSS, icons, and game images.
+- `build.rs` prepares embedded static assets for the build.
+- Full pages render on the server; HTMX requests update the applicable fragment.
+- Browser scripts handle presentation and local UI preferences.
 
-## CI
+Public pages are `/agent`, `/weapon`, and `/about`; `/` redirects to `/agent`.
+`/health` is the deployment health endpoint. Use the routes in `src/main.rs` as
+the source of truth for fragment and asset endpoints.
 
-- **GitLab CI** (`.gitlab-ci.yml`), **not** GitHub Actions
-- Pipeline: `bun install` → `bun check`
-- SAST + Secret Detection templates enabled
+Keep catalog IDs, prices, roles, and image paths consistent when updating
+Valorant data. Validate user-supplied choices on the server. Random selections
+must honor enabled items, available credits, and armor behavior.
 
-## Style conventions
+## Style and tests
 
-- **Imports:** `import/order` enforced — builtin > external > internal (`~/`) > sibling/parent > index. `import type` with inline type imports preferred.
-- **Formatting:** Prettier with `prettier-plugin-tailwindcss` (no custom config beyond plugin)
-- **ESLint:** recommended + strict type-checked rules, react-hooks, Prettier integration
+- Follow Rust 2024 formatting and the lint configuration in `Cargo.toml`.
+- Use Askama's default HTML escaping for untrusted values.
+- Keep selection and validation logic in Rust; use HTMX for server interactions.
+- Keep game-rule tests deterministic where possible and cover invalid input,
+  empty selections, and budget boundaries when modifying those rules.
+- Retain keyboard access, labels, reduced-motion behavior, responsive layout,
+  and usable full-page form submissions.
+
+## CI and deployment
+
+Forgejo Actions (`.forgejo/workflows/`) uses the `ci-rust` and `ci-security`
+FreeBSD runners. The build workflow checks formatting, strict Clippy, tests,
+and the locked build. Semgrep and Trivy cover source and secret scanning; the
+security workflow receives no secrets for pull requests. Do not substitute
+GitHub Actions or add credentials to untrusted pull-request jobs.
+
+Railway is the only deployment target. `.railway/railway.go` defines the service
+using Go Infrastructure as Code and the named partial `limpdick.io`. Preview
+changes with `railway config plan` and apply with `railway config apply`; IaC is
+evaluated by the CLI, not during source deployments.
+
+The service must use Railpack. `railpack.json` pins the standalone Tailwind CLI
+build dependency. Railway uses a locked release build, runs
+`./valorant-randomizer`, and probes `/health`. Deployment needs neither a database nor persistent
+storage. Build and deployment configuration is distinct from a live production
+cutover; do not change hosting accounts or DNS without authorization.

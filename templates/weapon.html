@@ -1,0 +1,88 @@
+<form id="weapon-form" action="/weapon" method="post" hx-post="/weapon" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="find fieldset" hx-status:4xx="swap:none" hx-status:5xx="swap:none" autocomplete="off">
+  <fieldset class="randomizer-controls">
+    <legend class="sr-only">Loadout randomizer</legend>
+    {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
+    <h1 class="page-title">Valorant Weapons</h1>
+    <p class="info">Get a random weapon or loadout from the list below.<br>All items are selected by default. Click a heading to toggle its category, or an individual item to toggle it.</p>
+    <hr>
+    <div class="weapon-top">
+      <section class="loadout" aria-label="Random loadout">
+        <h2>Random loadout</h2>
+        <div class="result" aria-live="polite" aria-atomic="true">
+          <div class="loadout-items">
+            {% for item in results %}
+            <div class="loadout-item">
+              <h3>{{ item.name }}</h3>
+              <img src="{{ item.icon }}" alt="{{ item.name }}" width="256" height="160">
+              <span class="item-price">₹{{ item.price }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% if results.is_empty() %}<p class="empty-state">No selected items fit your budget.</p>{% endif %}
+          <p class="budget-summary">₹{{ total }} spent · ₹{{ remaining }} remaining</p>
+        </div>
+        <button class="action" id="roll-weapon" type="submit" name="action" value="roll">New loadout</button>
+      </section>
+      <div class="weapon-settings">
+        <fieldset>
+          <legend>Money</legend>
+          <div class="money-setting">
+            <label for="money">Money: ₹</label>
+            <input id="money" name="money" type="number" min="0" max="9000" step="1" inputmode="numeric" value="{{ money }}" required>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Armor</legend>
+          <div class="segmented">
+            {% for option in armor_options %}
+            <div class="setting-option" data-tooltip="armor-{{ option.value }}-description">
+              <input id="armor-{{ option.value }}" type="radio" aria-describedby="armor-{{ option.value }}-description" name="armor" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+              <label for="armor-{{ option.value }}">{{ option.label }}</label>
+              <button id="armor-{{ option.value }}-help" class="setting-help" type="button" aria-label="About {{ option.label }}" aria-describedby="armor-{{ option.value }}-description">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg>
+              </button>
+            </div>
+            {% endfor %}
+          </div>
+          {% for option in armor_options %}
+          <span id="armor-{{ option.value }}-description" class="setting-tooltip" role="tooltip" hidden>{{ option.description }}</span>
+          {% endfor %}
+        </fieldset>
+        <fieldset>
+          <legend>Loadout</legend>
+          <div class="segmented">
+            {% for option in loadout_options %}
+            <div class="setting-option" data-tooltip="loadout-{{ option.value }}-description">
+              <input id="loadout-{{ option.value }}" type="radio" aria-describedby="loadout-{{ option.value }}-description" name="loadout" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
+              <label for="loadout-{{ option.value }}">{{ option.label }}</label>
+              <button id="loadout-{{ option.value }}-help" class="setting-help" type="button" aria-label="About {{ option.label }}" aria-describedby="loadout-{{ option.value }}-description">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg>
+              </button>
+            </div>
+            {% endfor %}
+          </div>
+          {% for option in loadout_options %}
+          <span id="loadout-{{ option.value }}-description" class="setting-tooltip" role="tooltip" hidden>{{ option.description }}</span>
+          {% endfor %}
+        </fieldset>
+        <noscript><p>Use “New loadout” to apply your settings.</p></noscript>
+      </div>
+    </div>
+    <hr>
+    <div class="loadout-select">
+      {% for category in categories %}
+      <section class="item-group" data-category="{{ category.id }}">
+        <h2><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}">{{ category.name }}</button></h2>
+        <div class="item-grid">
+          {% for item in category.items %}
+          <button class="item {% if item.affordable %}affordable{% else %}unaffordable{% endif %}" id="item-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}, ₹{{ item.price }}{% if !item.affordable %}, over budget{% endif %}">
+            <span class="item-image"><img src="{{ item.icon }}" alt="" width="256" height="128" loading="lazy"></span>
+            <span class="item-text"><span class="item-price">₹{{ item.price }}{% if !item.affordable %} · Over budget{% endif %}</span><span>{{ item.name }}</span></span>
+          </button>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  </fieldset>
+</form>

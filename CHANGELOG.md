@@ -10,13 +10,24 @@ and this project adheres to
 
 ### Added
 
+- Portable Docker and Railway deployment with a health endpoint.
+- Rust tests for randomization, form handling, and embedded assets.
+- Keyboard-accessible category selection and responsive layouts.
+
 ### Changed
 
-### Deprecated
+- Migrated to Rust, Axum, Askama, and HTMX with embedded assets and plain CSS.
+- Replaced the Bun CI gate with Rust formatting, Clippy, and tests.
 
 ### Fixed
 
+- Disabled armor no longer consumes the weapon budget.
+- Weapon category headings now toggle their items.
+- Empty agent selections display guidance without a missing image.
+
 ### Removed
+
+- Next.js, React, TypeScript, Tailwind build tooling, and Vercel integrations.
 
 ## [2.4.0] - 2026-05-27
 

@@ -1,0 +1,1053 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap");
+
+@import "tailwindcss";
+@import "./theme.css" layer(theme);
+
+@source "../../templates";
+
+@theme inline {
+  --font-mono: "JetBrains Mono", monospace;
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Noto Color Emoji",
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+
+  --color-ctp-rosewater: var(--ctp-rosewater);
+  --color-ctp-flamingo: var(--ctp-flamingo);
+  --color-ctp-pink: var(--ctp-pink);
+  --color-ctp-mauve: var(--ctp-mauve);
+  --color-ctp-red: var(--ctp-red);
+  --color-ctp-maroon: var(--ctp-maroon);
+  --color-ctp-peach: var(--ctp-peach);
+  --color-ctp-yellow: var(--ctp-yellow);
+  --color-ctp-green: var(--ctp-green);
+  --color-ctp-teal: var(--ctp-teal);
+  --color-ctp-sky: var(--ctp-sky);
+  --color-ctp-sapphire: var(--ctp-sapphire);
+  --color-ctp-blue: var(--ctp-blue);
+  --color-ctp-lavender: var(--ctp-lavender);
+  --color-ctp-text: var(--ctp-text);
+  --color-ctp-subtext1: var(--ctp-subtext1);
+  --color-ctp-subtext0: var(--ctp-subtext0);
+  --color-ctp-overlay2: var(--ctp-overlay2);
+  --color-ctp-overlay1: var(--ctp-overlay1);
+  --color-ctp-overlay0: var(--ctp-overlay0);
+  --color-ctp-surface2: var(--ctp-surface2);
+  --color-ctp-surface1: var(--ctp-surface1);
+  --color-ctp-surface0: var(--ctp-surface0);
+  --color-ctp-base: var(--ctp-base);
+  --color-ctp-mantle: var(--ctp-mantle);
+  --color-ctp-crust: var(--ctp-crust);
+
+  --color-ui-control: var(--ui-control);
+  --color-ui-field: var(--ui-field);
+  --color-ui-hover: var(--ui-hover);
+  --color-ui-selected: var(--ui-selected);
+  --color-ui-action: var(--ui-action);
+  --color-ui-overlay: var(--ui-overlay);
+}
+
+@layer theme {
+  :root {
+    --ui-control: var(--ctp-surface0);
+    --ui-field: var(--ctp-surface0);
+    --ui-hover: var(--ctp-surface1);
+    --ui-selected: var(--ctp-surface1);
+    --ui-action: var(--ctp-surface0);
+    --ui-overlay: var(--ctp-surface0);
+  }
+
+  [data-theme="latte"] {
+    /* Keep dark text readable on hovered, selected, and elevated surfaces. */
+    --ui-hover: var(--ctp-mantle);
+    --ui-selected: var(--ctp-surface0);
+    --ui-field: var(--ctp-base);
+    --ui-overlay: var(--ctp-base);
+  }
+}
+
+@layer base {
+  @variant motion-reduce {
+    *,
+    *::before,
+    *::after {
+      @apply transition-none!;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      @apply animate-none!;
+    }
+  }
+
+  :focus-visible {
+    @apply outline-2;
+    @apply outline-ctp-red;
+    @apply outline-offset-3;
+    @apply outline-solid;
+  }
+
+  body {
+    @apply bg-ctp-base;
+    @apply font-sans;
+    @apply min-h-screen;
+    @apply text-ctp-text;
+  }
+
+  button {
+    @apply bg-ui-control;
+    @apply hover:bg-ui-hover;
+    @apply border;
+    @apply border-ctp-red;
+    @apply border-solid;
+    @apply disabled:cursor-wait;
+    @apply duration-120;
+    @apply px-3;
+    @apply py-2;
+    @apply transition-[border-color];
+  }
+
+  button,
+  input,
+  select {
+    @apply rounded-lg;
+    @apply text-inherit;
+  }
+
+  button,
+  select {
+    @apply cursor-pointer;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply text-inherit;
+    @apply wrap-anywhere;
+  }
+
+  h1 {
+    @apply font-extrabold;
+    @apply mb-6;
+    @apply text-4xl;
+  }
+
+  h2 {
+    @apply font-extrabold;
+    @apply mb-4;
+    @apply text-2xl;
+  }
+
+  h3 {
+    @apply font-bold;
+    @apply mb-2;
+    @apply text-xl;
+  }
+
+  h4 {
+    @apply font-bold;
+    @apply mb-2;
+    @apply text-lg;
+  }
+
+  h5 {
+    @apply font-semibold;
+    @apply mb-1;
+    @apply text-base;
+  }
+
+  h6 {
+    @apply font-semibold;
+    @apply mb-1;
+    @apply text-sm;
+  }
+
+  hr {
+    @apply border-ctp-red;
+    @apply my-4;
+  }
+
+  p {
+    @apply mb-4;
+  }
+
+  fieldset {
+    @apply border-0;
+    @apply m-0;
+    @apply min-w-0;
+    @apply p-0;
+  }
+
+  svg {
+    @apply shrink-0;
+    @apply size-6;
+  }
+}
+
+@layer components {
+  button.agent {
+    @apply bg-transparent;
+    @apply flex;
+    @apply flex-col;
+    @apply gap-1;
+    @apply items-center;
+    @apply px-1;
+    @apply py-2;
+    @apply relative;
+    @apply border-transparent;
+  }
+
+  button.agent[aria-pressed="false"] {
+    @apply bg-transparent;
+  }
+
+  button.agent[aria-pressed="false"] img {
+    @apply grayscale;
+  }
+
+  button.agent:hover {
+    @apply bg-ui-control;
+  }
+
+  button.agent img {
+    @apply object-contain;
+    @apply size-20;
+  }
+
+  header {
+    @apply bg-ctp-mantle;
+    @apply mb-6;
+    @apply md:mb-8;
+    @apply shadow-ctp-red;
+    @apply shadow-lg/30;
+    @apply w-full;
+  }
+
+  .header-inner {
+    @apply gap-4;
+    @apply min-[70rem]:gap-8;
+    @apply grid;
+    @apply grid-cols-1;
+    @apply items-center;
+    @apply max-w-5xl;
+    @apply mx-auto;
+    @apply px-4;
+    @apply sm:px-6;
+    @apply py-4;
+    @apply w-full;
+
+    grid-template-areas: "title" "navigation" "settings";
+  }
+
+  header a {
+    @apply text-center;
+  }
+
+  header h1 {
+    @apply mb-0;
+  }
+
+  header nav {
+    @apply flex;
+    @apply flex-wrap;
+    @apply gap-1;
+    @apply items-center;
+    @apply justify-center;
+
+    grid-area: navigation;
+  }
+
+  header nav a {
+    @apply hover:bg-ui-hover;
+    @apply flex;
+    @apply md:flex-1;
+    @apply md:flex-col;
+    @apply justify-center;
+    @apply leading-8;
+    @apply min-w-max;
+    @apply p-3;
+    @apply rounded-md;
+  }
+
+  header nav .active {
+    @apply bg-ui-selected;
+  }
+
+  main {
+    @apply max-w-5xl;
+    @apply mx-auto;
+    @apply pb-12;
+    @apply px-4;
+    @apply sm:px-6;
+    @apply w-full;
+  }
+
+  main a {
+    @apply border-b;
+    @apply border-ctp-red;
+    @apply border-dashed;
+  }
+
+  main a[target="_blank"]::after {
+    content: " \2197";
+  }
+
+  .brand {
+    @apply font-extrabold;
+    @apply leading-[1.2];
+    @apply min-w-0;
+    @apply text-2xl;
+    @apply md:text-[clamp(1.5rem,2.8vw,2.5rem)];
+    @apply wrap-anywhere;
+
+    grid-area: title;
+  }
+
+  .brand:hover {
+    @apply no-underline;
+  }
+
+  .settings {
+    @apply flex;
+    @apply flex-wrap;
+    @apply gap-1;
+    @apply md:gap-2;
+    @apply items-center;
+    @apply justify-center;
+    @apply min-[32rem]:justify-end;
+
+    grid-area: settings;
+  }
+
+  .settings a {
+    @apply flex;
+    @apply items-center;
+    @apply justify-center;
+    @apply rounded-lg;
+  }
+
+  @media (pointer: coarse) {
+    .settings a {
+      @apply min-h-11;
+      @apply min-w-11;
+    }
+  }
+
+  .settings a:hover {
+    @apply bg-ui-control;
+  }
+
+  .skip-link {
+    @apply -translate-y-[200%];
+    @apply absolute;
+    @apply bg-ctp-mantle;
+    @apply border;
+    @apply border-ctp-red;
+    @apply left-2;
+    @apply px-4;
+    @apply py-3;
+    @apply rounded-lg;
+    @apply top-2;
+    @apply focus:translate-y-0;
+    @apply z-10;
+  }
+
+  #request-error {
+    @apply bg-ctp-mantle;
+    @apply border;
+    @apply border-ctp-red;
+    @apply my-6;
+    @apply p-4;
+    @apply rounded-lg;
+  }
+
+  .page-title {
+    @apply mb-6;
+    @apply text-center;
+  }
+
+  .about-copy {
+    @apply max-w-[72ch];
+  }
+
+  .info {
+    @apply max-w-[80ch];
+    @apply mx-auto;
+    @apply text-center;
+    @apply text-ctp-subtext0;
+    @apply text-sm;
+  }
+
+  .empty-state {
+    @apply p-6;
+    @apply text-center;
+    @apply text-ctp-subtext0;
+  }
+
+  .result {
+    @apply min-w-0;
+  }
+
+  .links a {
+    @apply gap-2;
+    @apply inline-flex;
+    @apply items-center;
+  }
+
+  .logo {
+    @apply flex;
+    @apply flex-col;
+    @apply min-[32rem]:flex-row;
+    @apply gap-6;
+    @apply items-center;
+    @apply mb-6;
+    @apply text-center;
+    @apply min-[32rem]:text-left;
+  }
+
+  .logo img {
+    @apply object-contain;
+    @apply rounded-full;
+    @apply size-32;
+    @apply md:size-48;
+  }
+
+  /* Theme picker. */
+  #theme-summary-icon {
+    @apply inline-flex;
+    @apply shrink-0;
+  }
+
+  #theme-summary-label {
+    @apply min-w-0;
+    @apply wrap-anywhere;
+  }
+
+  #theme-switcher {
+    @apply max-w-full;
+    @apply relative;
+  }
+
+  #theme-switcher button {
+    @apply bg-transparent;
+    @apply border-0;
+    @apply flex;
+    @apply gap-2;
+    @apply items-center;
+    @apply min-h-11;
+    @apply text-left;
+    @apply w-full;
+  }
+
+  #theme-switcher button:hover {
+    @apply bg-ui-hover;
+  }
+
+  #theme-switcher button[aria-pressed="true"] {
+    @apply bg-ui-selected;
+  }
+
+  #theme-switcher button[aria-pressed="true"]::after {
+    content: "✓";
+    @apply ml-auto;
+  }
+
+  #theme-switcher summary {
+    @apply bg-ctp-mantle;
+    @apply border;
+    @apply border-ctp-red;
+    @apply cursor-pointer;
+    @apply flex;
+    @apply gap-2;
+    @apply items-center;
+    @apply list-none;
+    @apply min-h-11;
+    @apply px-3;
+    @apply py-2;
+    @apply rounded-lg;
+  }
+
+  #theme-switcher summary::-webkit-details-marker {
+    @apply hidden;
+  }
+
+  #theme-switcher summary:hover {
+    @apply bg-ui-control;
+  }
+
+  #theme-switcher svg {
+    @apply size-4.5;
+  }
+
+  #theme-switcher ul {
+    @apply absolute;
+    @apply bg-ui-overlay;
+    @apply border;
+    @apply border-ctp-red;
+    @apply border-solid;
+    @apply list-none;
+    @apply max-w-[calc(100vw-2rem)];
+    @apply min-w-full;
+    @apply mt-2;
+    @apply p-1;
+    @apply right-0;
+    @apply rounded-md;
+    @apply shadow-ctp-red;
+    @apply shadow-lg/30;
+    @apply w-max;
+    @apply z-10;
+  }
+
+  #theme-switcher .expand-icon {
+    @apply duration-150;
+    @apply size-4;
+    @apply transition-transform;
+  }
+
+  #theme-switcher[open] .expand-icon {
+    @apply -rotate-90;
+  }
+
+  /* Shared randomizer controls. */
+  .action {
+    @apply bg-ui-action;
+    @apply border-ctp-red;
+    @apply font-semibold;
+    @apply min-h-11;
+  }
+
+  .action:hover {
+    @apply bg-ui-hover;
+  }
+
+  .htmx-request .action {
+    @apply opacity-60;
+  }
+
+  .randomizer-controls:disabled button,
+  .randomizer-controls:disabled label {
+    @apply cursor-wait;
+  }
+
+  .category-toggle {
+    @apply -ml-2;
+    @apply bg-transparent;
+    @apply border-transparent;
+    @apply inline-flex;
+    @apply items-center;
+    @apply gap-2;
+    @apply px-2;
+    @apply py-1;
+    @apply text-inherit;
+
+    font: inherit;
+    text-align: inherit;
+  }
+
+  .category-toggle:hover {
+    @apply bg-ui-selected;
+  }
+
+  .category-toggle::before,
+  button.agent::after,
+  button.item::after {
+    content: "";
+    @apply border;
+    @apply border-ctp-overlay1;
+    @apply rounded-sm;
+    @apply shrink-0;
+    @apply size-4;
+    @apply text-center;
+    font-size: 0.75rem;
+    line-height: 0.875rem;
+  }
+
+  .category-toggle[aria-pressed="true"]::before,
+  button.agent[aria-pressed="true"]::after,
+  button.item[aria-pressed="true"]::after {
+    content: "✓";
+    @apply bg-ctp-text;
+    @apply border-ctp-text;
+    @apply text-ctp-base;
+  }
+
+  .category-toggle[aria-pressed="mixed"]::before {
+    content: "−";
+    @apply bg-ctp-text;
+    @apply border-ctp-text;
+    @apply text-ctp-base;
+  }
+
+  button.agent::after,
+  button.item::after {
+    @apply absolute;
+    @apply right-1;
+    @apply top-1;
+  }
+
+  button.agent[aria-pressed="true"],
+  button.item[aria-pressed="true"] {
+    @apply bg-ui-selected;
+  }
+
+  button.agent[aria-pressed]:hover,
+  button.item[aria-pressed]:hover {
+    @apply bg-ui-hover;
+  }
+
+  /* Agents. */
+  .agent-group .category-toggle {
+    @apply gap-2;
+    @apply inline-flex;
+    @apply items-center;
+  }
+
+  .agent-group .category-toggle::before {
+    content: none;
+  }
+
+  .agent-group .category-name {
+    @apply underline;
+    @apply decoration-ctp-overlay1;
+    @apply underline-offset-4;
+  }
+
+  .agent-group .category-count {
+    @apply font-normal;
+    @apply text-ctp-subtext0;
+    @apply text-sm;
+    @apply tabular-nums;
+    @apply whitespace-nowrap;
+  }
+
+  .role-icon {
+    @apply object-contain;
+    @apply shrink-0;
+    @apply size-6;
+  }
+
+  .agents {
+    @apply min-[70rem]:gap-12;
+    @apply md:gap-6;
+    @apply gap-8;
+    @apply grid;
+    @apply grid-cols-1;
+    @apply md:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)];
+    @apply items-start;
+  }
+
+  .agents > .loadout {
+    @apply items-center;
+    @apply text-center;
+  }
+
+  .agents .loadout > .action {
+    @apply max-w-80;
+    @apply w-full;
+  }
+
+  .agents-select {
+    @apply flex;
+    @apply flex-col;
+    @apply gap-5;
+    @apply min-w-0;
+  }
+
+  .agent-category {
+    @apply gap-1;
+    @apply grid;
+    @apply grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))];
+    @apply md:grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))];
+  }
+
+  .agent-name {
+    @apply text-center;
+    @apply text-sm;
+    @apply wrap-anywhere;
+  }
+
+  .agent-portrait {
+    @apply aspect-[256/233];
+    @apply h-auto;
+    @apply max-w-64;
+    @apply md:max-w-80;
+    @apply mx-auto;
+    @apply object-contain;
+    @apply w-full;
+  }
+
+  /* Weapon results and catalog. */
+  .weapon-top {
+    @apply min-[70rem]:gap-12;
+    @apply md:gap-6;
+    @apply gap-8;
+    @apply grid;
+    @apply grid-cols-1;
+    @apply md:grid-cols-[minmax(0,1.35fr)_minmax(18rem,1fr)];
+    @apply items-start;
+  }
+
+  .loadout {
+    @apply flex;
+    @apply flex-col;
+    @apply gap-4;
+    @apply min-w-0;
+  }
+
+  .loadout-items {
+    @apply flex;
+    @apply flex-wrap;
+    @apply gap-3;
+    @apply min-[32rem]:gap-5;
+    @apply items-stretch;
+    @apply min-h-40;
+  }
+
+  .loadout-item {
+    @apply flex;
+    @apply flex-1;
+    @apply flex-col;
+    @apply gap-4;
+    @apply items-center;
+    @apply justify-center;
+    @apply min-w-24;
+    @apply min-[32rem]:min-w-28;
+    @apply text-center;
+  }
+
+  .loadout-item h3 {
+    @apply max-[32rem]:text-base;
+  }
+
+  .loadout-item img {
+    @apply h-32;
+    @apply max-w-64;
+    @apply object-contain;
+    @apply w-full;
+  }
+
+  .loadout-item-image {
+    @apply flex;
+    @apply grow;
+    @apply items-center;
+  }
+
+  .budget-summary {
+    @apply mb-0;
+    @apply mt-4;
+    @apply tabular-nums;
+    @apply text-ctp-subtext0;
+    @apply text-sm;
+  }
+
+  .loadout-select {
+    @apply gap-6;
+    @apply md:gap-x-2;
+    @apply min-[70rem]:gap-x-4;
+    @apply md:gap-y-4;
+    @apply min-[70rem]:gap-y-5;
+    @apply grid;
+    @apply grid-cols-1;
+    @apply sm:grid-cols-2;
+    @apply lg:grid-cols-[0.85fr_1.15fr_1.15fr_1.15fr_0.85fr];
+    @apply lg:grid-rows-[1.1fr_1fr];
+    @apply items-start;
+    @apply lg:items-stretch;
+  }
+
+  .item-group {
+    @apply flex;
+    @apply flex-col;
+    @apply gap-2;
+    @apply min-w-0;
+    @apply text-center;
+  }
+
+  .item-group h2,
+  .item-group h3 {
+    @apply mb-0;
+    @apply text-lg;
+  }
+
+  .item-group .category-toggle {
+    @apply m-0;
+    @apply text-center;
+    @apply justify-center;
+    @apply w-full;
+  }
+
+  .item-grid {
+    @apply flex;
+    @apply flex-col;
+    @apply flex-1;
+    @apply gap-2;
+  }
+
+  button.item {
+    @apply bg-ui-control;
+    @apply border-transparent;
+    @apply flex;
+    @apply flex-1;
+    @apply flex-col;
+    @apply gap-2;
+    @apply min-h-28;
+    @apply p-2;
+    @apply shadow-[0_2px_4px_rgb(0_0_0/12%)];
+    @apply w-full;
+    @apply relative;
+  }
+
+  button.item[aria-pressed="false"] {
+    @apply bg-transparent;
+  }
+
+  button.item:hover {
+    @apply bg-ui-hover;
+  }
+
+  button.item[aria-pressed="false"] .item-image {
+    @apply grayscale;
+  }
+
+  .item-image {
+    @apply flex;
+    @apply flex-1;
+    @apply items-center;
+    @apply justify-center;
+    @apply min-h-14;
+    @apply w-full;
+  }
+
+  .item-image img {
+    @apply max-h-24;
+    @apply object-contain;
+    @apply w-full;
+  }
+
+  .item-group[data-category="sidearms"] img,
+  .item-group[data-category="armor"] img,
+  .item-group[data-category="armors"] img {
+    @apply max-w-28;
+  }
+
+  .item-text {
+    @apply flex;
+    @apply flex-col;
+    @apply items-end;
+    @apply text-sm;
+    @apply w-full;
+  }
+
+  .item-price {
+    @apply font-mono;
+    @apply text-[0.8125rem];
+  }
+
+  .affordable .item-price {
+    @apply text-ctp-green;
+  }
+
+  .unaffordable .item-price {
+    @apply text-ctp-red;
+  }
+
+  /* Money, armor, and loadout settings. */
+  .weapon-settings {
+    @apply flex;
+    @apply flex-col;
+    @apply gap-4;
+    @apply md:gap-6;
+  }
+
+  .weapon-settings fieldset {
+    @apply border-0;
+    @apply m-0;
+    @apply min-w-0;
+    @apply p-0;
+  }
+
+  .weapon-settings legend {
+    @apply font-extrabold;
+    @apply mb-3;
+    @apply text-2xl;
+    @apply min-[32rem]:text-3xl;
+  }
+
+  .money-setting {
+    @apply bg-ui-field;
+    @apply border;
+    @apply border-ctp-red;
+    @apply flex;
+    @apply items-stretch;
+    @apply overflow-hidden;
+    @apply rounded-lg;
+  }
+
+  .money-setting label {
+    @apply bg-ui-selected;
+    @apply px-3;
+    @apply py-2.5;
+    @apply whitespace-nowrap;
+  }
+
+  .money-setting input {
+    @apply bg-transparent;
+    @apply border-0;
+    @apply min-w-0;
+    @apply px-3;
+    @apply py-2.5;
+    @apply rounded-none;
+    @apply tabular-nums;
+    @apply w-full;
+  }
+
+  .money-setting input:focus-visible {
+    @apply -outline-offset-3;
+  }
+
+  .segmented {
+    @apply bg-ui-field;
+    @apply border;
+    @apply border-ctp-red;
+    @apply grid;
+    @apply grid-cols-[repeat(auto-fit,minmax(min(100%,max(10rem,50%)),1fr))];
+    @apply overflow-hidden;
+    @apply rounded-lg;
+  }
+
+  .segmented input[type="radio"] {
+    @apply [clip-path:inset(50%)];
+    @apply absolute;
+    @apply overflow-hidden;
+    @apply size-px;
+  }
+
+  .segmented label {
+    @apply cursor-pointer;
+    @apply flex;
+    @apply flex-1;
+    @apply items-center;
+    @apply justify-center;
+    @apply min-h-11;
+    @apply min-w-0;
+    @apply px-3;
+    @apply py-2.5;
+    @apply text-center;
+    @apply text-sm;
+  }
+
+  .segmented label:hover {
+    @apply bg-ui-hover;
+  }
+
+  .setting-option {
+    @apply flex;
+    @apply min-w-0;
+    @apply relative;
+  }
+
+  .setting-option:has(input:checked) {
+    @apply bg-ui-selected;
+    @apply shadow-[inset_0_-3px_var(--ctp-red)];
+    @apply hover:shadow-[inset_0_-3px_var(--ctp-red)];
+  }
+
+  .setting-help {
+    @apply bg-transparent;
+    @apply border-0;
+    @apply hidden;
+    @apply min-h-11;
+    @apply p-0;
+    @apply place-items-center;
+    @apply rounded-none;
+    @apply shrink-0;
+    @apply w-11;
+  }
+
+  .setting-help:focus-visible {
+    @apply -outline-offset-3;
+  }
+
+  .setting-help svg {
+    @apply size-4.5;
+  }
+
+  .tooltips-enabled .setting-help {
+    @apply grid;
+  }
+
+  .setting-tooltip {
+    @apply bg-ui-overlay;
+    @apply border;
+    @apply border-ctp-red;
+    @apply fixed;
+    @apply leading-normal;
+    @apply max-w-[calc(100vw-1.5rem)];
+    @apply overflow-auto;
+    @apply px-4;
+    @apply py-3;
+    @apply rounded-lg;
+    @apply shadow-[0_6px_20px_rgb(0_0_0/25%)];
+    @apply text-ctp-text;
+    @apply text-sm;
+    @apply w-88;
+    @apply wrap-anywhere;
+    @apply z-20;
+  }
+
+  /* Grid-area relationships have no built-in Tailwind utility. */
+  @media (width >=32rem) {
+    .header-inner {
+      @apply grid-cols-[minmax(0,1fr)_auto];
+
+      grid-template-areas: "title settings" "navigation navigation";
+    }
+  }
+
+  @variant lg {
+    .loadout-select {
+      grid-template-areas: "sidearms smgs rifles snipers armor" "sidearms shotguns rifles lmgs armor";
+    }
+
+    .item-group[data-category="sidearms"] {
+      grid-area: sidearms;
+    }
+
+    .item-group[data-category="smgs"] {
+      grid-area: smgs;
+    }
+
+    .item-group[data-category="rifles"] {
+      grid-area: rifles;
+    }
+
+    .item-group[data-category="shotguns"] {
+      grid-area: shotguns;
+    }
+
+    .item-group[data-category="snipers"] {
+      grid-area: snipers;
+    }
+
+    .item-group[data-category="lmgs"] {
+      grid-area: lmgs;
+    }
+
+    .item-group[data-category="armor"],
+    .item-group[data-category="armors"] {
+      grid-area: armor;
+    }
+  }
+
+  @media (width >=70rem) {
+    .header-inner {
+      @apply grid-cols-[minmax(0,1fr)_auto_auto];
+
+      grid-template-areas: "title navigation settings";
+    }
+  }
+}

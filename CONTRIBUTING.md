@@ -54,7 +54,7 @@ recommend the following:
 
 - Open an [Issue](/issues/new).
 - Provide as much context as you can about what you're running into.
-- Provide project and platform versions (nodejs, npm, etc), depending on what
+- Provide project and platform versions (Rust, operating system, etc), depending on what
   seems relevant.
 
 We will then take care of the issue as soon as possible.
@@ -104,10 +104,10 @@ as fast as possible.
 > including sensitive information to the issue tracker, or elsewhere in public.
 > Instead sensitive bugs must be sent by email to <security@9dev.tech>.
 
-We use GitLab issues to track bugs and errors. If you run into an issue with the
+We use Codeberg issues to track bugs and errors. If you run into an issue with the
 project:
 
-- Open an [Issue](/issues/new).
+- Open an [Issue](https://codeberg.org/9-Developers/Valorant-Randomizer/issues/new).
   (Since we can't be sure at this point whether it is a bug or not, we ask you
   not to talk about a bug yet and not to label the issue.)
 - Explain the behavior you would expect and the actual behavior.
@@ -153,7 +153,7 @@ your suggestion and find related suggestions.
 
 #### How Do I Submit a Good Enhancement Suggestion?
 
-Enhancement suggestions are tracked as [GitLab issues](/issues).
+Enhancement suggestions are tracked as [Codeberg issues](https://codeberg.org/9-Developers/Valorant-Randomizer/issues).
 
 - Use a **clear and descriptive title** for the issue to identify the
   suggestion.

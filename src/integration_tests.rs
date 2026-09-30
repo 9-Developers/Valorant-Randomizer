@@ -1,0 +1,405 @@
+use std::error::Error;
+
+use axum::{
+    body::{Body, to_bytes},
+    http::{Request, StatusCode, header},
+    response::Response,
+};
+use tower::ServiceExt;
+
+use crate::{app, data};
+
+type TestResult<T = ()> = Result<T, Box<dyn Error>>;
+
+async fn request(method: &str, uri: &str, body: &str, htmx: bool) -> TestResult<Response> {
+    let mut builder = Request::builder().method(method).uri(uri);
+    if method == "POST" {
+        builder = builder.header(header::CONTENT_TYPE, "application/x-www-form-urlencoded");
+    }
+    if htmx {
+        builder = builder.header("HX-Request", "true");
+    }
+    Ok(app()
+        .oneshot(builder.body(Body::from(body.to_owned()))?)
+        .await?)
+}
+
+async fn html(response: Response) -> TestResult<String> {
+    let bytes = to_bytes(response.into_body(), 2 * 1024 * 1024).await?;
+    Ok(String::from_utf8(bytes.to_vec())?)
+}
+
+fn selected_ids(html: &str) -> Vec<&str> {
+    html.split("name=\"selected\" value=\"")
+        .skip(1)
+        .filter_map(|suffix| suffix.split('"').next())
+        .collect()
+}
+
+fn selected_form(ids: impl IntoIterator<Item = &'static str>, action: &str) -> String {
+    let mut pairs: Vec<_> = ids.into_iter().map(|id| format!("selected={id}")).collect();
+    pairs.push(format!("action={action}"));
+    pairs.join("&")
+}
+
+#[tokio::test]
+async fn page_routes_render_complete_documents_and_preserve_navigation() -> TestResult {
+    for (route, heading) in [
+        ("/agent", "Valorant Agents"),
+        ("/weapon", "Valorant Weapons"),
+        ("/about", "Contribute"),
+    ] {
+        let response = request("GET", route, "", false).await?;
+        assert_eq!(response.status(), StatusCode::OK, "{route}");
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "text/html; charset=utf-8"
+        );
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(response.headers()[header::VARY], "HX-Request");
+        let body = html(response).await?;
+        assert!(body.starts_with("<!doctype html>"), "{route}");
+        assert!(body.contains(heading), "{route}");
+        for link in ["/agent", "/weapon", "/about"] {
+            assert!(body.contains(&format!("href=\"{link}\"")));
+        }
+        assert!(body.contains("/static/vendor/htmx.min."));
+        assert!(body.contains("/static/app."));
+        assert!(!body.contains("/_next/"));
+        assert!(!body.contains("vercel-insights"));
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn root_redirect_health_and_unknown_route_have_correct_statuses() -> TestResult {
+    let redirect = request("GET", "/", "", false).await?;
+    assert_eq!(redirect.status(), StatusCode::SEE_OTHER);
+    assert_eq!(redirect.headers()[header::LOCATION], "/agent");
+
+    let health = request("GET", "/health", "", false).await?;
+    assert_eq!(health.status(), StatusCode::OK);
+    assert_eq!(html(health).await?, "ok");
+
+    let missing = request("GET", "/missing-page", "", false).await?;
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    let body = html(missing).await?;
+    assert!(body.starts_with("<!doctype html>"));
+    assert!(body.contains("Page not found"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn posts_work_as_full_documents_or_htmx_fragments_without_cache_confusion() -> TestResult {
+    for route in ["/agent", "/weapon"] {
+        for htmx in [false, true] {
+            let response = request("POST", route, "action=roll", htmx).await?;
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+            assert_eq!(response.headers()[header::VARY], "HX-Request");
+            let body = html(response).await?;
+            assert_eq!(body.contains("<!doctype html>"), !htmx);
+            assert_eq!(body.contains("<head>"), !htmx);
+            assert_eq!(body.contains("<nav "), !htmx);
+            assert!(body.contains(&format!("action=\"{route}\" method=\"post\"")));
+            assert!(body.contains(&format!("hx-post=\"{route}\"")));
+            assert!(body.contains("hx-swap=\"outerHTML\""));
+            assert!(body.contains("hx-disable=\"find fieldset\""));
+            assert!(body.contains("hx-status:4xx=\"swap:none\""));
+            assert!(body.contains("hx-status:5xx=\"swap:none\""));
+        }
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn initial_pages_select_the_existing_roster_and_shop_and_default_settings() -> TestResult {
+    let agents = html(request("GET", "/agent", "", false).await?).await?;
+    let agent_ids = selected_ids(&agents);
+    assert_eq!(agent_ids.len(), data::agents().count());
+    assert!(data::agents().all(|agent| agent_ids.contains(&agent.id)));
+
+    let weapons = html(request("GET", "/weapon", "", false).await?).await?;
+    let item_ids = selected_ids(&weapons);
+    assert_eq!(item_ids.len(), data::items().count());
+    assert!(data::items().all(|item| item_ids.contains(&item.id)));
+    assert!(weapons.contains("name=\"armor\" value=\"armor\" checked"));
+    assert!(weapons.contains("name=\"loadout\" value=\"both\" checked"));
+    assert!(weapons.contains("value=\"9000\" required"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn agent_posts_accept_repeated_ids_and_normalize_unknown_or_duplicate_values() -> TestResult {
+    let body = html(
+        request(
+            "POST",
+            "/agent",
+            "selected=jett&selected=omen&selected=jett&selected=%3Cscript%3E&action=roll",
+            true,
+        )
+        .await?,
+    )
+    .await?;
+    assert_eq!(selected_ids(&body), ["jett", "omen"]);
+    assert!(body.contains("<h3>Jett</h3>") || body.contains("<h3>Omen</h3>"));
+    assert!(!body.contains("<script>"));
+
+    let toggled = html(
+        request(
+            "POST",
+            "/agent",
+            "selected=jett&selected=omen&action=toggle:jett",
+            true,
+        )
+        .await?,
+    )
+    .await?;
+    assert_eq!(selected_ids(&toggled), ["omen"]);
+    assert!(toggled.contains("<h3>Omen</h3>"));
+
+    for form in ["action=roll", "selected=unknown&action=toggle:unknown"] {
+        let empty = html(request("POST", "/agent", form, true).await?).await?;
+        assert!(selected_ids(&empty).is_empty());
+        assert!(empty.contains("<h3>No Agents Selected</h3>"));
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn agent_categories_fill_partial_groups_then_clear_complete_groups() -> TestResult {
+    let filled = html(
+        request(
+            "POST",
+            "/agent",
+            "selected=astra&selected=jett&action=category:controllers",
+            true,
+        )
+        .await?,
+    )
+    .await?;
+    let ids = selected_ids(&filled);
+    assert_eq!(ids.len(), data::CONTROLLERS.len() + 1);
+    assert!(ids.contains(&"jett"));
+    assert!(
+        data::CONTROLLERS
+            .iter()
+            .all(|agent| ids.contains(&agent.id))
+    );
+
+    let form = selected_form(
+        data::CONTROLLERS
+            .iter()
+            .map(|agent| agent.id)
+            .chain(["jett"]),
+        "category:controllers",
+    );
+    let cleared = html(request("POST", "/agent", &form, true).await?).await?;
+    assert_eq!(selected_ids(&cleared), ["jett"]);
+    assert!(cleared.contains("<h3>Jett</h3>"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn weapon_posts_preserve_multiple_selections_and_the_combined_budget() -> TestResult {
+    let form = "selected=bucky&selected=sheriff&selected=heavy-armor&selected=unknown&selected=bucky&armor=naked&loadout=both&money=1650&action=roll";
+    let response = request("POST", "/weapon", form, true).await?;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = html(response).await?;
+    assert_eq!(selected_ids(&body), ["bucky", "heavy-armor", "sheriff"]);
+    assert!(body.contains("<h3>Bucky</h3>"));
+    assert!(body.contains("<h3>Sheriff</h3>"));
+    assert!(!body.contains("<h3>Heavy Armor</h3>"));
+    assert!(body.contains("₹1650 spent · ₹0 remaining"));
+
+    let toggled = html(
+        request(
+            "POST",
+            "/weapon",
+            "selected=bucky&selected=sheriff&action=toggle:bucky&loadout=primary&armor=naked",
+            true,
+        )
+        .await?,
+    )
+    .await?;
+    assert_eq!(selected_ids(&toggled), ["sheriff"]);
+    assert!(toggled.contains("No selected items fit your budget."));
+    Ok(())
+}
+
+#[tokio::test]
+async fn weapon_category_buttons_fill_partial_groups_then_clear_complete_groups() -> TestResult {
+    let filled = html(
+        request(
+            "POST",
+            "/weapon",
+            "selected=ghost&selected=bucky&action=category:sidearms",
+            true,
+        )
+        .await?,
+    )
+    .await?;
+    let ids = selected_ids(&filled);
+    assert_eq!(ids.len(), data::SIDEARMS.len() + 1);
+    assert!(ids.contains(&"bucky"));
+    assert!(data::SIDEARMS.iter().all(|item| ids.contains(&item.id)));
+
+    let form = selected_form(
+        data::SIDEARMS.iter().map(|item| item.id).chain(["bucky"]),
+        "category:sidearms",
+    );
+    let cleared = html(request("POST", "/weapon", &form, true).await?).await?;
+    assert_eq!(selected_ids(&cleared), ["bucky"]);
+    Ok(())
+}
+
+#[tokio::test]
+async fn empty_weapon_selections_keep_classic_fallback_only_in_supported_modes() -> TestResult {
+    for mode in ["both", "primary", "sidearm", "weapon"] {
+        let body = html(
+            request(
+                "POST",
+                "/weapon",
+                &format!("selected=unknown&armor=naked&loadout={mode}&money=0&action=roll"),
+                true,
+            )
+            .await?,
+        )
+        .await?;
+        assert!(selected_ids(&body).is_empty());
+        assert_eq!(body.contains("<h3>Classic</h3>"), mode != "primary");
+        assert_eq!(
+            body.contains("No selected items fit your budget."),
+            mode == "primary"
+        );
+        assert!(body.contains("₹0 spent · ₹0 remaining"));
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn budgets_are_clamped_and_invalid_form_values_are_rejected() -> TestResult {
+    for (money, normalized) in [("-800", "0"), ("10000", "9000")] {
+        let response = request(
+            "POST",
+            "/weapon",
+            &format!("money={money}&armor=naked&loadout=primary"),
+            true,
+        )
+        .await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = html(response).await?;
+        assert!(body.contains(&format!("value=\"{normalized}\" required")));
+        assert!(body.contains(&format!("₹0 spent · ₹{normalized} remaining")));
+    }
+    for form in [
+        "armor=invalid",
+        "loadout=invalid",
+        "money=abc",
+        "money=1.5",
+        "money=999999999999999999999999",
+        "armor=armor&armor=naked",
+    ] {
+        let response = request("POST", "/weapon", form, true).await?;
+        assert_eq!(
+            response.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{form}"
+        );
+    }
+    let too_large = format!("selected={}", "x".repeat(17 * 1024));
+    let response = request("POST", "/agent", &too_large, true).await?;
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    Ok(())
+}
+
+#[tokio::test]
+async fn fingerprinted_assets_are_immutable_and_stale_paths_fail() -> TestResult {
+    for (source, content_type) in [
+        ("app.css", "text/css"),
+        ("vendor/htmx.min.js", "javascript"),
+        ("app.js", "javascript"),
+        ("theme.js", "javascript"),
+        ("images/agents/portraits/Jett.png", "image/png"),
+        ("images/armors/portraits/Heavy Armor.png", "image/png"),
+    ] {
+        let uri = crate::static_assets::url(source);
+        let response = request("GET", &uri, "", false).await?;
+        assert_eq!(response.status(), StatusCode::OK, "{uri}");
+        assert!(
+            response.headers()[header::CONTENT_TYPE]
+                .to_str()?
+                .contains(content_type)
+        );
+        assert_eq!(
+            response.headers()[header::CACHE_CONTROL],
+            "public, max-age=31536000, immutable"
+        );
+        assert!(!response.headers().contains_key(header::ETAG));
+        let bytes = to_bytes(response.into_body(), 2 * 1024 * 1024).await?;
+        assert!(!bytes.is_empty());
+        if content_type == "image/png" {
+            assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+        }
+
+        let stale = uri.replacen("/static/", "/static/stale-", 1);
+        assert_eq!(
+            request("GET", &stale, "", false).await?.status(),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            request(
+                "GET",
+                &format!("/{}", source.replace(' ', "%20")),
+                "",
+                false
+            )
+            .await?
+            .status(),
+            StatusCode::NOT_FOUND
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn stable_browser_assets_revalidate() -> TestResult {
+    let uri = "/favicon.svg";
+    let response = request("GET", uri, "", false).await?;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()[header::CACHE_CONTROL],
+        "public, max-age=0, must-revalidate"
+    );
+    let etag = response.headers()[header::ETAG].to_str()?.to_owned();
+    let conditional = Request::builder()
+        .uri(uri)
+        .header(header::IF_NONE_MATCH, etag.clone())
+        .body(Body::empty())?;
+    let cached = app().oneshot(conditional).await?;
+    assert_eq!(cached.status(), StatusCode::NOT_MODIFIED);
+    assert_eq!(cached.headers()[header::ETAG], etag);
+    assert!(to_bytes(cached.into_body(), 1024).await?.is_empty());
+    Ok(())
+}
+
+#[tokio::test]
+async fn static_routes_never_expose_source_files_or_parent_directories() -> TestResult {
+    for uri in [
+        "/Cargo.toml",
+        "/src/main.rs",
+        "/.env",
+        "/.git/config",
+        "/../Cargo.toml",
+        "/%2e%2e/Cargo.toml",
+        "/images/%2e%2e/%2e%2e/Cargo.toml",
+        "/images/does-not-exist.png",
+    ] {
+        let response = request("GET", uri, "", false).await?;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{uri}");
+        let body = html(response).await?;
+        assert!(body.contains("Page not found"), "{uri}");
+        assert!(!body.contains("[dependencies]"), "{uri}");
+    }
+    Ok(())
+}

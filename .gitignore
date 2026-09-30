@@ -11,6 +11,11 @@
 
 # Build
 /build
+/target
+/.cargo-cache
+/valorant-randomizer
+**/*.rs.bk
+*.pdb
 
 # Debug
 npm-debug.log*
@@ -25,7 +30,8 @@ yarn-error.log*
 
 # Env files
 .env
-.env*.local
+.env.*
+!.env.example
 
 # Next.js
 /.next/

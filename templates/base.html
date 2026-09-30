@@ -1,0 +1,94 @@
+{% import "icons.html" as icons -%}
+
+<!doctype html>
+<html lang="en" data-theme="mocha">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Randomize Valorant agents and weapons">
+    <meta name="htmx-config" content='{"history":false}'>
+    <title>{{ title }} · Valorant Randomizer</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <script src="{{ theme_url }}"></script>
+    <link rel="stylesheet" href="{{ css_url }}">
+    <script src="{{ htmx_url }}" defer></script>
+    <script src="{{ app_url }}" defer></script>
+    <script src="{{ tooltips_url }}" defer></script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="/about">Valorant Randomizer</a>
+
+        <nav aria-label="Main navigation">
+          <a href="/about"{% if page == "about" %} class="active" aria-current="page"{% endif %}>About</a>
+          <a href="/agent"{% if page == "agent" %} class="active" aria-current="page"{% endif %}>Agent</a>
+          <a href="/weapon"{% if page == "weapon" %} class="active" aria-current="page"{% endif %}>Weapon</a>
+        </nav>
+
+        <div class="settings">
+          <a
+              aria-label="Join the Discord community"
+              href="https://discord.gg/KTgshSbEUU"
+              rel="noopener noreferrer"
+              target="_blank"
+          >
+            {{ icons::discord() }}
+          </a>
+
+          <a
+              aria-label="GitHub repository"
+              href="https://github.com/9-Developers/Valorant-Randomizer"
+              rel="noopener noreferrer"
+              target="_blank"
+          >
+            {{ icons::github() }}
+          </a>
+
+          <details id="theme-switcher">
+            <summary>
+              <span class="sr-only">Color theme: </span>
+              <span id="theme-summary-icon">{{ icons::system() }}</span>
+              <span id="theme-summary-label">System</span>
+              {{ icons::chevron() }}
+            </summary>
+            <ul aria-label="Color theme">
+              <li><button type="button" data-theme-value="system" aria-pressed="true">
+                {{ icons::system() }}
+                <span class="theme-label">System</span>
+              </button></li>
+              <li><button type="button" data-theme-value="latte" aria-pressed="false">
+                {{ icons::latte() }}
+                <span class="theme-label">Latte (Light)</span>
+              </button></li>
+              <li><button type="button" data-theme-value="frappe" aria-pressed="false">
+                {{ icons::frappe() }}
+                <span class="theme-label">Frappé</span>
+              </button></li>
+              <li><button type="button" data-theme-value="macchiato" aria-pressed="false">
+                {{ icons::macchiato() }}
+                <span class="theme-label">Macchiato</span>
+              </button></li>
+              <li><button type="button" data-theme-value="mocha" aria-pressed="false">
+                {{ icons::mocha() }}
+                <span class="theme-label">Mocha (Dark)</span>
+              </button></li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <p id="request-error" role="status" hidden></p>
+
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>
