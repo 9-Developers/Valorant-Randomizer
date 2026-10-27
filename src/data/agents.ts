@@ -14,6 +14,7 @@ export const controllers: ReadonlyArray<Agent> = [
 ];
 
 export const duelists: ReadonlyArray<Agent> = [
+  getAgent("Hush"),
   getAgent("Iso"),
   getAgent("Jett"),
   getAgent("Neon"),

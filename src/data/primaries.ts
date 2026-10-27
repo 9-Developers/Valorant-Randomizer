@@ -15,9 +15,9 @@ export const smgs: ReadonlyArray<Primary> = [
 export const rifles: ReadonlyArray<Primary> = [
   getPrimary("Bulldog", 2050),
   getPrimary("Guardian", 2250),
+  getPrimary("Warden", 2900),
   getPrimary("Phantom", 2900),
   getPrimary("Vandal", 2900),
-  getPrimary("Warden", 2900),
 ];
 
 /**
