@@ -1,0 +1,6 @@
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+minimumReleaseAge: 10080 # Seven days, in minutes
+strictPeerDependencies: true
+autoInstallPeers: true
