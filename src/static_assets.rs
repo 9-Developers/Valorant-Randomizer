@@ -46,7 +46,7 @@ const VERSIONED: &[(&str, &str)] = &[
     ),
 ];
 
-// Conventional browser URLs stay stable and revalidate using build-time ETags.
+// Conventional browser and CSS-referenced URLs revalidate using build-time ETags.
 const STABLE: &[(&str, &str)] = &[
     (
         "apple-touch-icon.png",
@@ -55,6 +55,23 @@ const STABLE: &[(&str, &str)] = &[
     ("favicon-96x96.png", env!("ASSET_HASH_favicon-96x96.png")),
     ("favicon.ico", env!("ASSET_HASH_favicon.ico")),
     ("favicon.svg", env!("ASSET_HASH_favicon.svg")),
+    ("fonts/NOTICE.txt", env!("ASSET_HASH_fonts/NOTICE.txt")),
+    (
+        "fonts/mulish-latin-italic.woff2",
+        env!("ASSET_HASH_fonts/mulish-latin-italic.woff2"),
+    ),
+    (
+        "fonts/mulish-latin.woff2",
+        env!("ASSET_HASH_fonts/mulish-latin.woff2"),
+    ),
+    (
+        "fonts/oswald-latin-700.woff2",
+        env!("ASSET_HASH_fonts/oswald-latin-700.woff2"),
+    ),
+    (
+        "fonts/source-code-pro-regular.woff2",
+        env!("ASSET_HASH_fonts/source-code-pro-regular.woff2"),
+    ),
     ("site.webmanifest", env!("ASSET_HASH_site.webmanifest")),
     (
         "web-app-manifest-192x192.png",

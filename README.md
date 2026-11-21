@@ -33,8 +33,8 @@ selected is affordable. Existing `theme`, `money`, `armor`, and `loadout` browse
 preferences carry over. The forms also work without JavaScript; settings apply
 when submitted.
 
-HTMX 4.0.0 and its license are checked into `public/vendor/`; no CDN is needed
-at runtime.
+HTMX 4.0.0 and the [bundled webfonts](public/fonts/NOTICE.txt) are served from
+the site itself. No CDN is needed at runtime.
 
 | Route | Purpose |
 | --- | --- |

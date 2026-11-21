@@ -7,7 +7,7 @@ use axum::{
 };
 use tower::ServiceExt;
 
-use crate::{app, data};
+use crate::{app, data, static_assets};
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
@@ -142,7 +142,7 @@ async fn agent_posts_accept_repeated_ids_and_normalize_unknown_or_duplicate_valu
     )
     .await?;
     assert_eq!(selected_ids(&body), ["jett", "omen"]);
-    assert!(body.contains("<h3>Jett</h3>") || body.contains("<h3>Omen</h3>"));
+    assert!(body.contains(">Jett</h3>") || body.contains(">Omen</h3>"));
     assert!(!body.contains("<script>"));
 
     let toggled = html(
@@ -156,12 +156,12 @@ async fn agent_posts_accept_repeated_ids_and_normalize_unknown_or_duplicate_valu
     )
     .await?;
     assert_eq!(selected_ids(&toggled), ["omen"]);
-    assert!(toggled.contains("<h3>Omen</h3>"));
+    assert!(toggled.contains(">Omen</h3>"));
 
     for form in ["action=roll", "selected=unknown&action=toggle:unknown"] {
         let empty = html(request("POST", "/agent", form, true).await?).await?;
         assert!(selected_ids(&empty).is_empty());
-        assert!(empty.contains("<h3>No Agents Selected</h3>"));
+        assert!(empty.contains(">No Agents Selected</h3>"));
     }
     Ok(())
 }
@@ -196,7 +196,7 @@ async fn agent_categories_fill_partial_groups_then_clear_complete_groups() -> Te
     );
     let cleared = html(request("POST", "/agent", &form, true).await?).await?;
     assert_eq!(selected_ids(&cleared), ["jett"]);
-    assert!(cleared.contains("<h3>Jett</h3>"));
+    assert!(cleared.contains(">Jett</h3>"));
     Ok(())
 }
 
@@ -207,9 +207,9 @@ async fn weapon_posts_preserve_multiple_selections_and_the_combined_budget() -> 
     assert_eq!(response.status(), StatusCode::OK);
     let body = html(response).await?;
     assert_eq!(selected_ids(&body), ["bucky", "heavy-armor", "sheriff"]);
-    assert!(body.contains("<h3>Bucky</h3>"));
-    assert!(body.contains("<h3>Sheriff</h3>"));
-    assert!(!body.contains("<h3>Heavy Armor</h3>"));
+    assert!(body.contains(">Bucky</h3>"));
+    assert!(body.contains(">Sheriff</h3>"));
+    assert!(!body.contains(">Heavy Armor</h3>"));
     assert!(body.contains("₹1650 spent · ₹0 remaining"));
 
     let toggled = html(
@@ -267,7 +267,7 @@ async fn empty_weapon_selections_keep_classic_fallback_only_in_supported_modes()
         )
         .await?;
         assert!(selected_ids(&body).is_empty());
-        assert_eq!(body.contains("<h3>Classic</h3>"), mode != "primary");
+        assert_eq!(body.contains(">Classic</h3>"), mode != "primary");
         assert_eq!(
             body.contains("No selected items fit your budget."),
             mode == "primary"
@@ -359,6 +359,25 @@ async fn fingerprinted_assets_are_immutable_and_stale_paths_fail() -> TestResult
             StatusCode::NOT_FOUND
         );
     }
+    Ok(())
+}
+
+#[tokio::test]
+async fn monospace_font_is_served_from_the_same_origin() -> TestResult {
+    let uri = "/fonts/source-code-pro-regular.woff2";
+    let stylesheet = html(request("GET", &static_assets::url("app.css"), "", false).await?).await?;
+    assert!(stylesheet.contains(uri));
+
+    let response = request("GET", uri, "", false).await?;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "font/woff2");
+    assert_eq!(
+        response.headers()[header::CACHE_CONTROL],
+        "public, max-age=0, must-revalidate"
+    );
+    assert!(response.headers().contains_key(header::ETAG));
+    let bytes = to_bytes(response.into_body(), 128 * 1024).await?;
+    assert!(bytes.starts_with(b"wOF2"));
     Ok(())
 }
 

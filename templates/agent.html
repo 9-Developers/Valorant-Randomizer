@@ -9,7 +9,7 @@
       <section class="loadout" aria-label="Random agent">
         <h2>Random agent</h2>
         <div class="result" aria-live="polite" aria-atomic="true">
-          <h3>{{ result_name }}</h3>
+          <h3{% if has_agent %} class="result-name"{% endif %}>{{ result_name }}</h3>
           {% if has_agent %}
           <img class="agent-portrait" src="{{ result_portrait }}" alt="{{ result_name }} portrait" width="256" height="233">
           {% else %}

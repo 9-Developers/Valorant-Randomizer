@@ -1,16 +1,46 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap");
-
 @import "tailwindcss";
 @import "./theme.css" layer(theme);
 
 @source "../../templates";
 
+@font-face {
+  font-family: "Mulish";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/fonts/mulish-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Mulish";
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/fonts/mulish-latin-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/oswald-latin-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Code Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/source-code-pro-regular.woff2") format("woff2");
+}
+
 @theme inline {
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: "Source Code Pro", monospace;
   --font-sans:
-    "Inter", ui-sans-serif, system-ui, sans-serif, "Noto Color Emoji",
+    "Mulish", ui-sans-serif, system-ui, sans-serif, "Noto Color Emoji",
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --font-display: "Oswald", "Mulish", ui-sans-serif, system-ui, sans-serif;
 
   --color-ctp-rosewater: var(--ctp-rosewater);
   --color-ctp-flamingo: var(--ctp-flamingo);
@@ -368,6 +398,13 @@
   .page-title {
     @apply mb-6;
     @apply text-center;
+  }
+
+  .randomizer-controls > .page-title,
+  .result-name {
+    @apply font-display;
+    @apply font-bold;
+    @apply uppercase;
   }
 
   .about-copy {
@@ -737,6 +774,7 @@
   }
 
   .budget-summary {
+    @apply font-mono;
     @apply mb-0;
     @apply mt-4;
     @apply tabular-nums;
@@ -897,6 +935,7 @@
   .money-setting input {
     @apply bg-transparent;
     @apply border-0;
+    @apply font-mono;
     @apply min-w-0;
     @apply px-3;
     @apply py-2.5;

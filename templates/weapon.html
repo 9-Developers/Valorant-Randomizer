@@ -12,7 +12,7 @@
           <div class="loadout-items">
             {% for item in results %}
             <div class="loadout-item">
-              <h3>{{ item.name }}</h3>
+              <h3 class="result-name">{{ item.name }}</h3>
               <img src="{{ item.icon }}" alt="{{ item.name }}" width="256" height="160">
               <span class="item-price">₹{{ item.price }}</span>
             </div>
@@ -27,7 +27,7 @@
         <fieldset>
           <legend>Money</legend>
           <div class="money-setting">
-            <label for="money">Money: ₹</label>
+            <label for="money">Money: <span class="font-mono">₹</span></label>
             <input id="money" name="money" type="number" min="0" max="9000" step="1" inputmode="numeric" value="{{ money }}" required>
           </div>
         </fieldset>
