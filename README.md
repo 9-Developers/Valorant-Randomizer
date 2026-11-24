@@ -15,7 +15,7 @@ manager is required.
 
 Install [Rust through rustup](https://rustup.rs/) and the standalone
 [Tailwind CSS CLI](https://github.com/tailwindlabs/tailwindcss/releases) version
-4.3.4, available as `tailwindcss` on your `PATH`. Linux builds also need
+4.3.5, available as `tailwindcss` on your `PATH`. Linux builds also need
 `pkg-config` and OpenSSL development headers (`libssl-dev` on Debian/Ubuntu).
 Then run:
 
@@ -95,7 +95,7 @@ Railway is the deployment target. Configuration is split between:
   start command, and `/health` check. The named partial `limpdick.io` scopes
   management to this repository's resources in the shared environment.
 - [`railpack.json`](railpack.json): build dependencies, including the standalone
-  Tailwind CSS CLI pinned to 4.3.4. Railpack reads this file automatically from
+  Tailwind CSS CLI pinned to 4.3.5. Railpack reads this file automatically from
   the build root. `build.rs` runs `tailwindcss` during the Cargo build.
 
 Use the Railpack builder for the Railway service. All templates and public

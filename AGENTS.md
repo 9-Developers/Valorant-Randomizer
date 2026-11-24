@@ -27,7 +27,7 @@ React, TypeScript, Bun, or Vercel runtime.
 
 Run formatting, Clippy, and tests before every commit. Commit `Cargo.lock`.
 The build embeds public assets, so changes to assets or templates require a
-rebuild. Install standalone Tailwind CSS CLI 4.3.4 as `tailwindcss` on `PATH`
+rebuild. Install standalone Tailwind CSS CLI 4.3.5 as `tailwindcss` on `PATH`
 before building locally. No JavaScript package installation is needed.
 
 ## Environment
@@ -83,7 +83,7 @@ must honor enabled items, available credits, and armor behavior.
 ## CI and deployment
 
 Forgejo Actions (`.forgejo/workflows/`) uses the `ci-rust` and `ci-security`
-FreeBSD runners. The build workflow installs Tailwind 4.3.4 and Python 3, checks
+FreeBSD runners. The build workflow installs Tailwind 4.3.5 and Python 3, checks
 formatting, runs strict Clippy and tests, builds with the lockfile, then runs
 `python3 scripts/check_otlp.py` against the debug executable. Semgrep and Trivy
 cover source and secret scanning; the security workflow receives no secrets
