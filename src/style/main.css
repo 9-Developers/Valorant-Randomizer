@@ -1,5 +1,5 @@
-@import "tailwindcss";
-@import "./theme.css" layer(theme);
+@import "tailwindcss" source(none);
+@import "./catppuccin.aliases.css";
 
 @source "../../templates";
 
@@ -42,33 +42,6 @@
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
   --font-display: "Oswald", "Mulish", ui-sans-serif, system-ui, sans-serif;
 
-  --color-ctp-rosewater: var(--ctp-rosewater);
-  --color-ctp-flamingo: var(--ctp-flamingo);
-  --color-ctp-pink: var(--ctp-pink);
-  --color-ctp-mauve: var(--ctp-mauve);
-  --color-ctp-red: var(--ctp-red);
-  --color-ctp-maroon: var(--ctp-maroon);
-  --color-ctp-peach: var(--ctp-peach);
-  --color-ctp-yellow: var(--ctp-yellow);
-  --color-ctp-green: var(--ctp-green);
-  --color-ctp-teal: var(--ctp-teal);
-  --color-ctp-sky: var(--ctp-sky);
-  --color-ctp-sapphire: var(--ctp-sapphire);
-  --color-ctp-blue: var(--ctp-blue);
-  --color-ctp-lavender: var(--ctp-lavender);
-  --color-ctp-text: var(--ctp-text);
-  --color-ctp-subtext1: var(--ctp-subtext1);
-  --color-ctp-subtext0: var(--ctp-subtext0);
-  --color-ctp-overlay2: var(--ctp-overlay2);
-  --color-ctp-overlay1: var(--ctp-overlay1);
-  --color-ctp-overlay0: var(--ctp-overlay0);
-  --color-ctp-surface2: var(--ctp-surface2);
-  --color-ctp-surface1: var(--ctp-surface1);
-  --color-ctp-surface0: var(--ctp-surface0);
-  --color-ctp-base: var(--ctp-base);
-  --color-ctp-mantle: var(--ctp-mantle);
-  --color-ctp-crust: var(--ctp-crust);
-
   --color-ui-control: var(--ui-control);
   --color-ui-field: var(--ui-field);
   --color-ui-hover: var(--ui-hover);
@@ -79,6 +52,8 @@
 
 @layer theme {
   :root {
+    color-scheme: dark;
+
     --ui-control: var(--ctp-surface0);
     --ui-field: var(--ctp-surface0);
     --ui-hover: var(--ctp-surface1);
@@ -88,6 +63,8 @@
   }
 
   [data-theme="latte"] {
+    color-scheme: light;
+
     /* Keep dark text readable on hovered, selected, and elevated surfaces. */
     --ui-hover: var(--ctp-mantle);
     --ui-selected: var(--ctp-surface0);
@@ -435,6 +412,26 @@
     @apply items-center;
   }
 
+  .licenses {
+    @apply max-w-[85ch];
+    @apply mt-8;
+  }
+
+  .licenses summary {
+    @apply cursor-pointer;
+    @apply font-semibold;
+    @apply py-2;
+  }
+
+  .licenses pre {
+    @apply bg-ui-overlay;
+    @apply p-4;
+    @apply rounded-lg;
+    @apply text-sm;
+    @apply whitespace-pre-wrap;
+    @apply wrap-anywhere;
+  }
+
   .logo {
     @apply flex;
     @apply flex-col;
@@ -451,102 +448,6 @@
     @apply rounded-full;
     @apply size-32;
     @apply md:size-48;
-  }
-
-  /* Theme picker. */
-  #theme-summary-icon {
-    @apply inline-flex;
-    @apply shrink-0;
-  }
-
-  #theme-summary-label {
-    @apply min-w-0;
-    @apply wrap-anywhere;
-  }
-
-  #theme-switcher {
-    @apply max-w-full;
-    @apply relative;
-  }
-
-  #theme-switcher button {
-    @apply bg-transparent;
-    @apply border-0;
-    @apply flex;
-    @apply gap-2;
-    @apply items-center;
-    @apply min-h-11;
-    @apply text-left;
-    @apply w-full;
-  }
-
-  #theme-switcher button:hover {
-    @apply bg-ui-hover;
-  }
-
-  #theme-switcher button[aria-pressed="true"] {
-    @apply bg-ui-selected;
-  }
-
-  #theme-switcher button[aria-pressed="true"]::after {
-    content: "✓";
-    @apply ml-auto;
-  }
-
-  #theme-switcher summary {
-    @apply bg-ctp-mantle;
-    @apply border;
-    @apply border-ctp-red;
-    @apply cursor-pointer;
-    @apply flex;
-    @apply gap-2;
-    @apply items-center;
-    @apply list-none;
-    @apply min-h-11;
-    @apply px-3;
-    @apply py-2;
-    @apply rounded-lg;
-  }
-
-  #theme-switcher summary::-webkit-details-marker {
-    @apply hidden;
-  }
-
-  #theme-switcher summary:hover {
-    @apply bg-ui-control;
-  }
-
-  #theme-switcher svg {
-    @apply size-4.5;
-  }
-
-  #theme-switcher ul {
-    @apply absolute;
-    @apply bg-ui-overlay;
-    @apply border;
-    @apply border-ctp-red;
-    @apply border-solid;
-    @apply list-none;
-    @apply max-w-[calc(100vw-2rem)];
-    @apply min-w-full;
-    @apply mt-2;
-    @apply p-1;
-    @apply right-0;
-    @apply rounded-md;
-    @apply shadow-ctp-red;
-    @apply shadow-lg/30;
-    @apply w-max;
-    @apply z-10;
-  }
-
-  #theme-switcher .expand-icon {
-    @apply duration-150;
-    @apply size-4;
-    @apply transition-transform;
-  }
-
-  #theme-switcher[open] .expand-icon {
-    @apply -rotate-90;
   }
 
   /* Shared randomizer controls. */
@@ -1089,4 +990,49 @@
       grid-template-areas: "title navigation settings";
     }
   }
+}
+
+/* The library's component CSS is unlayered; keep site overrides here too. */
+.settings .nd-theme {
+  --nd-theme-surface: var(--ui-overlay);
+  --nd-theme-text: var(--ctp-text);
+}
+
+.settings .nd-theme > summary {
+  @apply bg-ctp-mantle;
+  @apply rounded-lg;
+}
+
+.settings .nd-theme > summary:hover {
+  @apply bg-ui-control;
+}
+
+.settings .nd-theme :is(summary, button):focus-visible {
+  @apply outline-ctp-red;
+}
+
+.settings .nd-theme svg {
+  @apply size-4.5;
+}
+
+.settings .nd-theme > summary svg:last-child {
+  @apply size-3;
+}
+
+.settings .nd-theme-panel {
+  @apply max-w-[calc(100vw-2rem)];
+  @apply shadow-lg/30;
+}
+
+.settings .nd-theme-panel button {
+  @apply min-h-11;
+  @apply text-left;
+}
+
+.settings .nd-theme-panel button[aria-pressed="true"] {
+  @apply bg-ui-selected;
+}
+
+.settings .nd-theme-panel button:hover {
+  @apply bg-ui-hover;
 }

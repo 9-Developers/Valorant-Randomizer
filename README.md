@@ -6,17 +6,18 @@
 Pick a random Valorant agent or a loadout that fits your credits. Filter agents
 and choose weapon and armor options.
 
-The site uses Rust, Axum, Askama templates, and vendored HTMX, following the
-server-rendered architecture of [ixirsii.tech](https://ixirsii.tech). Catppuccin
-themes and responsive styles use Tailwind CSS. The executable embeds the browser
-scripts, styles, and images. No database, Node.js, or JavaScript package manager
-is required.
+The Rust server renders pages with Axum and Askama. The executable embeds the
+randomizer, game images, and browser assets, including HTMX and the Catppuccin
+themes from `nine_dev_site_lib`. No database, Node.js, or JavaScript package
+manager is required.
 
 ## Development
 
 Install [Rust through rustup](https://rustup.rs/) and the standalone
 [Tailwind CSS CLI](https://github.com/tailwindlabs/tailwindcss/releases) version
-4.3.4, available as `tailwindcss` on your `PATH`, then run:
+4.3.4, available as `tailwindcss` on your `PATH`. Linux builds also need
+`pkg-config` and OpenSSL development headers (`libssl-dev` on Debian/Ubuntu).
+Then run:
 
 ```sh
 cargo run --locked
@@ -33,15 +34,16 @@ selected is affordable. Existing `theme`, `money`, `armor`, and `loadout` browse
 preferences carry over. The forms also work without JavaScript; settings apply
 when submitted.
 
-HTMX 4.0.0 and the [bundled webfonts](public/fonts/NOTICE.txt) are served from
-the site itself. No CDN is needed at runtime.
+HTMX 4.0.0, the theme switcher, and the [bundled webfonts](public/fonts/NOTICE.txt)
+are served from the site itself. The About page includes their license notices.
+No CDN is needed at runtime.
 
 | Route | Purpose |
 | --- | --- |
 | `/` | Redirect to `/agent` |
 | `/agent` | Agent randomizer |
 | `/weapon` | Weapon and loadout randomizer |
-| `/about` | Project information |
+| `/about` | Project information and asset license notices |
 | `/health` | Application health check |
 
 ## Configuration
@@ -77,8 +79,10 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked --all-targets
 cargo build --locked
+python3 scripts/check_otlp.py
 ```
 
+The Python 3 smoke test sends telemetry to a local receiver and needs no credentials.
 Forgejo Actions runs Semgrep and Trivy security scans on FreeBSD runners.
 Commit `Cargo.lock` when dependencies change.
 

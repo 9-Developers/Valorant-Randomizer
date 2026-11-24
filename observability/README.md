@@ -23,7 +23,7 @@ no public metrics route, extra collector, tracing exporter, database, or volume.
    ```dotenv
    OTEL_EXPORTER_OTLP_ENDPOINT=https://<your-stack-otlp-host>/otlp
    OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-   OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <generated-encoded-credentials>
+   OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic <generated-encoded-credentials>"
    OTEL_SERVICE_NAME=valorant-randomizer
    DEPLOYMENT_ENVIRONMENT=staging
    ```
@@ -31,7 +31,7 @@ no public metrics route, extra collector, tracing exporter, database, or volume.
    Replace the entire placeholder values with those supplied by your stack.
    Do not append `/v1/metrics` or `/v1/logs`; the SDK appends these paths. In the
    Railway UI enter variable values without shell `export` or surrounding quotes.
-   In a shell, quote the entire header value because it contains a space.
+   In `.env` or a shell, quote the entire header value if it contains a space.
 5. Import `grafana-dashboard.json` through **Dashboards → New → Import**. Select
    your existing Cloud Prometheus/Mimir and Loki data sources when prompted.
    For this stack use `grafanacloud-ninedevelopers-log` for Loki (the alert-state
@@ -61,6 +61,11 @@ allowlist of service name/version, environment, and a random per-process
 `service.instance.id`. The instance distinguishes cumulative streams across
 replicas and restarts; no host, client, or user identity is collected.
 
+The shared exporter uses native TLS and the platform's trust configuration,
+rather than the previous Rustls client. On OpenSSL-based platforms the build
+needs the OpenSSL development libraries, and the runtime needs the matching
+libraries and trusted CA certificates for HTTPS export.
+
 ## Signals and dashboard
 
 The metrics are cumulative and use explicit histogram buckets:
@@ -72,18 +77,26 @@ The metrics are cumulative and use explicit histogram buckets:
 
 Both instruments have only `http.route`, `http.request.method`, and
 `http.response.status_code` request attributes. Routes are `/`, `/agent`,
-`/weapon`, `/about`, `static`, or `unmatched`. Standard HTTP methods are retained;
-other methods collapse to `OTHER`. Health probes are excluded from request logs
-and metrics. Duration measures time to response headers, including handler and
-middleware processing, excluding body transfer. Counts include redirects, static
-assets, rejected methods/forms/body sizes, and errors. They are not visitor counts.
+`/weapon`, `/about`, `static`, or `unmatched`. Paths under `/static/` and
+`/robots.txt` are labeled `static` even on a miss. Exact URLs in the site's
+stable asset catalog (including icons, the web manifest, fonts, and font
+notices) are also `static`; other catch-all paths such as unknown files under
+`/fonts/` are `unmatched`. Methods `GET`, `POST`, `HEAD`, `PUT`,
+`DELETE`, `PATCH`, and `OPTIONS` keep their names; all others collapse to `OTHER`.
+Health probes are excluded from request logs and metrics. Duration measures
+time to response headers, including handler and middleware processing, excluding
+body transfer. Counts include redirects, static assets, rejected methods/forms/body
+sizes, and errors. They are not visitor counts.
 
 Completed requests log at INFO, 4xx at WARN, and 5xx at ERROR. The request log
 contains route category, method category, status and duration only. No URL/query,
-IP, headers, cookies, referrer, user agent, or form data is logged. Only application
-`tracing` events are exported; SDK and HTTP-client diagnostics stay local to avoid
-feedback loops. Resource attributes also accompany remote logs. `RUST_LOG=debug`
-can expose third-party diagnostics locally and should not be needed routinely.
+IP, headers, cookies, referrer, user agent, or form data is logged. Request
+events use `nine_dev_site::http`; other exported events are limited to
+`valorant_randomizer` and its submodules. Update any target-specific `RUST_LOG`
+filters to include `nine_dev_site::http` for request logs. Shared exporter
+startup/shutdown messages and SDK/HTTP-client diagnostics stay local. Resource
+attributes also accompany remote logs. `RUST_LOG=debug` can expose third-party
+diagnostics locally and should not be needed routinely.
 
 The dashboard shows traffic by route/status, 5xx rate, aggregate p50/p95/p99
 latency, and logs. Metric names above follow Cloud's default suffix conversion;
@@ -171,15 +184,17 @@ python3 scripts/check_otlp.py
 ```
 
 The smoke check uses a loopback OTLP mock and dummy credentials in an isolated
-temporary working directory. It verifies real binary HTTP/protobuf requests,
-headers, both signal paths, JSON request logs, exclusion of private inputs,
-shutdown flushing, disabled export, invalid configuration, and receiver failure.
-It never loads the checkout's `.env` or calls Grafana.
+temporary working directory. It verifies real binary HTTP/protobuf export,
+headers, both signal paths, application event filtering, static versus unmatched
+labels, health exclusion, rejected methods/forms, privacy, shutdown flushing,
+disabled export, invalid configuration, and receiver failure. It never loads
+the checkout's `.env` or calls Grafana.
 
 When staging is deployed, visit `/agent`, submit a randomizer form, and request
 an unknown path. Wait two export intervals (about two minutes). Confirm logs,
 request counts including 404, and histogram quantiles in the imported dashboard.
-The tests inject 5xx locally; do not add a public error-triggering endpoint.
+The shared telemetry library tests inject 5xx locally; there is no public
+error-triggering endpoint.
 Confirm `/health` stays successful with export disabled or an unreachable
 receiver. Real Cloud ingestion, credentials, dashboard rendering, and Railway
 behavior still require this staging check.

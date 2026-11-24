@@ -1,7 +1,5 @@
-{% import "icons.html" as icons -%}
-
 <div class="logo">
-    <img 
+    <img
         alt="Valorant Randomizer logo"
         src="{{ crate::static_assets::url("images/Valorant Randomizer.png") }}"
         width="192"
@@ -21,30 +19,33 @@
 <h2>Get help</h2>
 
 <div class="links">
-    <a href="https://discord.gg/KTgshSbEUU" target="_blank" rel="noopener noreferrer">
-        {{ icons::discord() }}
-        <span>Get support on Discord</span>
-    </a>
-
-    <a
-        href="https://github.com/9-Developers/Valorant-Randomizer/issues/"
-        rel="noopener noreferrer"
-        target="_blank"
-    >
-        {{ icons::github() }}
-        <span>File a bug report on GitHub</span>
-    </a>
+    {{ nine_dev_site_lib::icon_link::IconLink::new(
+        "https://discord.gg/KTgshSbEUU",
+        &nine_dev_site_lib::assets::icons::DISCORD,
+        "Get support on Discord"
+    )?|safe }}
+    {{ nine_dev_site_lib::icon_link::IconLink::new(
+        "https://github.com/9-Developers/Valorant-Randomizer/issues/",
+        &nine_dev_site_lib::assets::icons::GITHUB,
+        "File a bug report on GitHub"
+    )?|safe }}
 </div>
 
 <h2>Contribute</h2>
 
 <div class="links">
-    <a 
-        href="https://github.com/9-Developers/Valorant-Randomizer"
-        rel="noopener noreferrer"
-        target="_blank"
-    >
-        {{ icons::github() }}
-        <span>Source code</span>
-    </a>
+    {{ nine_dev_site_lib::icon_link::IconLink::new(
+        "https://github.com/9-Developers/Valorant-Randomizer",
+        &nine_dev_site_lib::assets::icons::GITHUB,
+        "Source code"
+    )?|safe }}
 </div>
+
+<section class="licenses" aria-labelledby="licenses-title">
+    <h2 id="licenses-title">Third-party licenses</h2>
+    <p><a href="{{ crate::static_assets::url("fonts/NOTICE.txt") }}">Bundled webfont notices</a></p>
+    <details>
+        <summary>Shared browser asset notices</summary>
+        <pre>{{ nine_dev_site_lib::THIRD_PARTY_NOTICES }}</pre>
+    </details>
+</section>

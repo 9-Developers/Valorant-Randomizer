@@ -22,6 +22,12 @@ jobs:
           persist-credentials: false
           ref: ${{ forgejo.sha }}
 
+      - name: Install build and smoke-test tools
+        run: |
+          pkg install -y python3
+          npm install --no-save --no-package-lock @tailwindcss/cli@4.3.4 tailwindcss@4.3.4
+          echo "$PWD/node_modules/.bin" >> "$FORGEJO_PATH"
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -33,3 +39,6 @@ jobs:
 
       - name: Build
         run: cargo build --locked
+
+      - name: Check local OTLP export
+        run: python3 scripts/check_otlp.py

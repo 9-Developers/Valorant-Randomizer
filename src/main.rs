@@ -5,9 +5,7 @@ mod randomizer;
 mod static_assets;
 
 use std::{
-    env::VarError,
     net::{IpAddr, SocketAddr},
-    path::Path,
     process::ExitCode,
 };
 
@@ -18,20 +16,23 @@ use axum::{
     middleware,
     routing::get,
 };
+use nine_dev_site_lib::{startup, telemetry::RequestMetrics};
+
+const ASSET_ROUTE: &str = "/{*path}";
 
 #[cfg(test)]
 fn app() -> Router {
-    app_with_metrics(observability::RequestMetrics::default())
+    app_with_metrics(RequestMetrics::default())
 }
 
-fn app_with_metrics(metrics: observability::RequestMetrics) -> Router {
-    Router::new()
+fn app_with_metrics(metrics: RequestMetrics) -> Router {
+    let routes = Router::new()
         .route("/", get(|| async { axum::response::Redirect::to("/agent") }))
         .route("/agent", get(pages::agent).post(pages::update_agent))
         .route("/weapon", get(pages::weapon).post(pages::update_weapon))
         .route("/about", get(pages::about))
         .route("/health", get(|| async { "ok" }))
-        .route("/{*path}", get(static_assets::serve))
+        .route(ASSET_ROUTE, get(static_assets::serve))
         .fallback(pages::not_found)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::map_response(|mut response: axum::response::Response| async {
@@ -43,16 +44,17 @@ fn app_with_metrics(metrics: observability::RequestMetrics) -> Router {
                 "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
             ));
             response
-        }))
-        .layer(middleware::from_fn_with_state(metrics, observability::observe))
+        }));
+    observability::with_requests(routes, metrics)
 }
 
 fn main() -> ExitCode {
-    if Path::new(".env").exists() && dotenvy::dotenv().is_err() {
-        eprintln!("server configuration failed: could not load local .env file");
+    if let Err(error) = startup::load_local_dotenv() {
+        eprintln!("server configuration failed: {error}");
         return ExitCode::FAILURE;
     }
-    let telemetry = match observability::Observability::init() {
+    // The blocking OTLP client owns a runtime; initialize and shut it down outside Tokio.
+    let telemetry = match observability::init() {
         Ok(telemetry) => telemetry,
         Err(error) => {
             eprintln!("server configuration failed: {error}");
@@ -75,10 +77,10 @@ fn main() -> ExitCode {
     exit
 }
 
-async fn run(metrics: observability::RequestMetrics) -> Result<(), Box<dyn std::error::Error>> {
-    let host = optional_config("HOST")?;
-    let port = optional_config("PORT")?;
-    let address = configured_address(host.as_deref(), port.as_deref())?;
+async fn run(metrics: RequestMetrics) -> Result<(), Box<dyn std::error::Error>> {
+    let host = startup::optional_env("HOST")?;
+    let host = configured_host(host.as_deref())?;
+    let address = SocketAddr::new(host, startup::port()?);
     let listener = tokio::net::TcpListener::bind(address).await?;
     tracing::info!(address = %listener.local_addr()?, "listening");
     axum::serve(listener, app_with_metrics(metrics))
@@ -87,26 +89,10 @@ async fn run(metrics: observability::RequestMetrics) -> Result<(), Box<dyn std::
     Ok(())
 }
 
-fn optional_config(name: &str) -> Result<Option<String>, Box<dyn std::error::Error>> {
-    match std::env::var(name) {
-        Ok(value) => Ok(Some(value)),
-        Err(VarError::NotPresent) => Ok(None),
-        Err(VarError::NotUnicode(_)) => Err(format!("{name} must contain valid Unicode").into()),
-    }
-}
-
-fn configured_address(host: Option<&str>, port: Option<&str>) -> Result<SocketAddr, &'static str> {
-    let host = host
-        .unwrap_or("0.0.0.0")
+fn configured_host(host: Option<&str>) -> Result<IpAddr, &'static str> {
+    host.unwrap_or("0.0.0.0")
         .parse::<IpAddr>()
-        .map_err(|_| "HOST must be an IP address")?;
-    let port = port
-        .unwrap_or("3000")
-        .parse::<u16>()
-        .ok()
-        .filter(|port| *port > 0)
-        .ok_or("PORT must be an integer from 1 to 65535")?;
-    Ok(SocketAddr::new(host, port))
+        .map_err(|_| "HOST must be an IP address")
 }
 
 async fn shutdown_signal() {
@@ -136,20 +122,23 @@ mod integration_tests;
 
 #[cfg(test)]
 mod startup_tests {
-    use super::configured_address;
+    use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+    use super::configured_host;
 
     #[test]
-    fn address_defaults_and_rejects_invalid_supplied_values() {
+    fn host_defaults_and_accepts_ip_literals_only() {
+        assert_eq!(configured_host(None), Ok(IpAddr::V4(Ipv4Addr::UNSPECIFIED)));
         assert_eq!(
-            configured_address(None, None).map(|address| address.to_string()),
-            Ok("0.0.0.0:3000".to_owned())
+            configured_host(Some("127.0.0.1")),
+            Ok(IpAddr::V4(Ipv4Addr::LOCALHOST))
         );
-        assert!(configured_address(Some("::1"), Some("8080")).is_ok());
-        for host in ["", "localhost", "bad host"] {
-            assert!(configured_address(Some(host), None).is_err());
-        }
-        for port in ["", "0", "abc", "65536"] {
-            assert!(configured_address(None, Some(port)).is_err());
+        assert_eq!(
+            configured_host(Some("::1")),
+            Ok(IpAddr::V6(Ipv6Addr::LOCALHOST))
+        );
+        for host in ["", "localhost", "bad host", "127.0.0.1:3000", "[::1]"] {
+            assert!(configured_host(Some(host)).is_err());
         }
     }
 }

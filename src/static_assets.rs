@@ -1,233 +1,110 @@
-//! Embedded assets. Named URLs are explicit; only image path/hash data is generated.
-
-use std::{collections::HashMap, sync::LazyLock};
+//! Embedded site assets and shared library assets, served only at catalog URLs.
 
 use axum::{
-    extract::Path,
-    http::{HeaderMap, StatusCode, header},
-    response::{IntoResponse, Response},
+    http::{HeaderMap, Uri},
+    response::Response,
 };
 use include_dir::{Dir, include_dir};
+use nine_dev_site_lib::{
+    assets,
+    catalog::{Catalog, Entry},
+    serving::{self, IMMUTABLE},
+};
 
-static PUBLIC: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/public");
+static PUBLIC: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/public");
 
-// Source path and current immutable URL. Add a declaration for each named asset.
-const VERSIONED: &[(&str, &str)] = &[
-    (
-        "app.css",
-        concat!("/static/app.", env!("ASSET_HASH_app.css"), ".css"),
-    ),
-    (
-        "app.js",
-        concat!("/static/app.", env!("ASSET_HASH_app.js"), ".js"),
-    ),
-    (
-        "theme.js",
-        concat!("/static/theme.", env!("ASSET_HASH_theme.js"), ".js"),
-    ),
-    (
-        "tooltips.js",
-        concat!("/static/tooltips.", env!("ASSET_HASH_tooltips.js"), ".js"),
-    ),
-    (
-        "vendor/HTMX-LICENSE",
-        concat!(
-            "/static/vendor/HTMX-LICENSE.",
-            env!("ASSET_HASH_vendor/HTMX-LICENSE")
-        ),
-    ),
-    (
-        "vendor/htmx.min.js",
-        concat!(
-            "/static/vendor/htmx.min.",
-            env!("ASSET_HASH_vendor/htmx.min.js"),
-            ".js"
-        ),
-    ),
-];
-
-// Conventional browser and CSS-referenced URLs revalidate using build-time ETags.
-const STABLE: &[(&str, &str)] = &[
-    (
-        "apple-touch-icon.png",
-        env!("ASSET_HASH_apple-touch-icon.png"),
-    ),
-    ("favicon-96x96.png", env!("ASSET_HASH_favicon-96x96.png")),
-    ("favicon.ico", env!("ASSET_HASH_favicon.ico")),
-    ("favicon.svg", env!("ASSET_HASH_favicon.svg")),
-    ("fonts/NOTICE.txt", env!("ASSET_HASH_fonts/NOTICE.txt")),
-    (
-        "fonts/mulish-latin-italic.woff2",
-        env!("ASSET_HASH_fonts/mulish-latin-italic.woff2"),
-    ),
-    (
-        "fonts/mulish-latin.woff2",
-        env!("ASSET_HASH_fonts/mulish-latin.woff2"),
-    ),
-    (
-        "fonts/oswald-latin-700.woff2",
-        env!("ASSET_HASH_fonts/oswald-latin-700.woff2"),
-    ),
-    (
-        "fonts/source-code-pro-regular.woff2",
-        env!("ASSET_HASH_fonts/source-code-pro-regular.woff2"),
-    ),
-    ("site.webmanifest", env!("ASSET_HASH_site.webmanifest")),
-    (
-        "web-app-manifest-192x192.png",
-        env!("ASSET_HASH_web-app-manifest-192x192.png"),
-    ),
-    (
-        "web-app-manifest-512x512.png",
-        env!("ASSET_HASH_web-app-manifest-512x512.png"),
-    ),
-];
-
-struct ImageIndex {
-    urls_by_source: HashMap<&'static str, String>,
-    sources_by_request: HashMap<String, &'static str>,
-}
-
-static IMAGES: LazyLock<ImageIndex> = LazyLock::new(|| {
-    let mut index = ImageIndex {
-        urls_by_source: HashMap::new(),
-        sources_by_request: HashMap::new(),
+macro_rules! entry {
+    ($source:literal) => {
+        entry!($source, concat!("/", $source))
     };
-    for line in include_str!(concat!(env!("OUT_DIR"), "/image_hashes.tsv")).lines() {
-        let Some((source, hash)) = line.split_once('\t') else {
-            continue;
-        };
-        let url = fingerprinted_url(source, hash);
-        index
-            .sources_by_request
-            .insert(url.trim_start_matches('/').to_owned(), source);
-        index.urls_by_source.insert(source, url);
-    }
-    index
-});
-
-fn fingerprinted_url(source: &str, hash: &str) -> String {
-    let (directory, name) = source
-        .rsplit_once('/')
-        .map_or(("", source), |(dir, name)| (dir, name));
-    let (stem, extension) = name
-        .rsplit_once('.')
-        .map_or((name, ""), |(stem, ext)| (stem, ext));
-    let suffix = if extension.is_empty() {
-        String::new()
-    } else {
-        format!(".{extension}")
-    };
-    let prefix = if directory.is_empty() {
-        String::new()
-    } else {
-        format!("{directory}/")
-    };
-    format!("/static/{prefix}{stem}.{hash}{suffix}")
-}
-
-pub fn url(path: &str) -> String {
-    if let Some((_, url)) = VERSIONED.iter().find(|(source, _)| *source == path) {
-        return (*url).to_owned();
-    }
-    if STABLE.iter().any(|(source, _)| *source == path) {
-        return format!("/{path}");
-    }
-    IMAGES.urls_by_source.get(path).map_or_else(
-        || "/static/missing".to_owned(),
-        |url| url.replace(' ', "%20"),
-    )
-}
-
-enum Asset<'a> {
-    Immutable(&'a str),
-    Revalidate(&'a str, &'a str),
-}
-
-fn lookup(request: &str) -> Option<Asset<'static>> {
-    if let Some(path) = request.strip_prefix("static/") {
-        if let Some((source, _)) = VERSIONED
-            .iter()
-            .find(|(_, url)| url.strip_prefix("/static/") == Some(path))
-        {
-            return Some(Asset::Immutable(source));
+    ($source:literal, $url:expr) => {
+        Entry {
+            source: $source,
+            url: $url,
+            hash: env!(concat!("ASSET_HASH_", $source)),
         }
-        return IMAGES
-            .sources_by_request
-            .get(request)
-            .copied()
-            .map(Asset::Immutable);
-    }
-    STABLE
-        .iter()
-        .find(|(source, _)| *source == request)
-        .map(|(source, hash)| Asset::Revalidate(source, hash))
+    };
 }
 
-pub async fn serve(Path(request): Path<String>, headers: HeaderMap) -> Response {
-    let Some(asset) = lookup(&request) else {
-        return crate::pages::not_found().await;
-    };
-    let (source, etag) = match asset {
-        Asset::Immutable(source) => (source, None),
-        Asset::Revalidate(source, hash) => (source, Some(format!("\"{hash}\""))),
-    };
-    let Some(file) = PUBLIC.get_file(source) else {
-        return crate::pages::not_found().await;
-    };
-    let content_type = mime_guess::from_path(source)
-        .first_or_octet_stream()
-        .to_string();
-    let cache_control = if etag.is_some() {
-        "public, max-age=0, must-revalidate"
-    } else {
-        "public, max-age=31536000, immutable"
-    };
-    let mut response = (
-        [
-            (header::CONTENT_TYPE, content_type),
-            (header::CACHE_CONTROL, cache_control.to_owned()),
-        ],
-        file.contents(),
-    )
-        .into_response();
-    if let Some(etag) = etag {
-        let matches = headers
-            .get(header::IF_NONE_MATCH)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|value| {
-                value
-                    .split(',')
-                    .any(|tag| tag.trim().trim_start_matches("W/") == etag || tag.trim() == "*")
-            });
-        if let Ok(value) = etag.parse() {
-            response.headers_mut().insert(header::ETAG, value);
-        }
-        if matches {
-            *response.status_mut() = StatusCode::NOT_MODIFIED;
-            *response.body_mut() = axum::body::Body::empty();
-        }
+const NAMED: Catalog = Catalog(&[
+    entry!("app.css", env!("ASSET_URL_app.css")),
+    entry!("app.js", env!("ASSET_URL_app.js")),
+    entry!("theme-preference.js", env!("ASSET_URL_theme-preference.js")),
+    entry!("tooltips.js", env!("ASSET_URL_tooltips.js")),
+]);
+const IMAGES: Catalog = Catalog(include!(concat!(env!("OUT_DIR"), "/image_index.rs")));
+
+// Conventional browser URLs and fonts referenced from CSS retain ETag revalidation.
+pub(crate) const STABLE: Catalog = Catalog(&[
+    entry!("apple-touch-icon.png"),
+    entry!("favicon-96x96.png"),
+    entry!("favicon.ico"),
+    entry!("favicon.svg"),
+    entry!("fonts/NOTICE.txt"),
+    entry!("fonts/mulish-latin-italic.woff2"),
+    entry!("fonts/mulish-latin.woff2"),
+    entry!("fonts/oswald-latin-700.woff2"),
+    entry!("fonts/source-code-pro-regular.woff2"),
+    entry!("site.webmanifest"),
+    entry!("web-app-manifest-192x192.png"),
+    entry!("web-app-manifest-512x512.png"),
+]);
+
+/// Return the public URL for a site-owned path relative to `public/`.
+pub fn url(source: &str) -> &'static str {
+    NAMED
+        .by_source(source)
+        .or_else(|| IMAGES.by_source(source))
+        .or_else(|| STABLE.by_source(source))
+        .map_or("/static/missing", |entry| entry.url)
+}
+
+fn immutable_entry(path: &str) -> Option<&'static Entry> {
+    NAMED.by_url(path).or_else(|| IMAGES.by_url(path))
+}
+
+pub async fn serve(uri: Uri, headers: HeaderMap) -> Response {
+    let path = uri.path();
+    if let Some(asset) = assets::lookup(path) {
+        return serving::response(asset.bytes, asset.content_type, IMMUTABLE);
     }
-    response
+    if let Some(entry) = immutable_entry(path)
+        && let Some(file) = PUBLIC.get_file(entry.source)
+    {
+        return serving::response(
+            file.contents(),
+            serving::content_type(entry.source),
+            IMMUTABLE,
+        );
+    }
+    if let Some(entry) = STABLE.by_url(path)
+        && let Some(file) = PUBLIC.get_file(entry.source)
+    {
+        return serving::revalidate(
+            file.contents(),
+            serving::content_type(entry.source),
+            entry.hash,
+            &headers,
+        );
+    }
+
+    crate::pages::not_found().await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Asset, IMAGES, PUBLIC, STABLE, VERSIONED, lookup, url};
-    use include_dir::Dir;
+    use super::*;
+    use axum::{
+        body::to_bytes,
+        http::{StatusCode, header},
+    };
     use sha2::{Digest, Sha256};
-
-    const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
     use std::collections::BTreeSet;
 
     fn paths(dir: &Dir<'_>, output: &mut BTreeSet<String>) {
         for file in dir.files() {
             let path = file.path().to_string_lossy().replace('\\', "/");
-            if !path
-                .rsplit('/')
-                .next()
-                .is_some_and(|name| name.starts_with('.'))
-            {
+            if !path.split('/').any(|part| part.starts_with('.')) {
                 output.insert(path);
             }
         }
@@ -237,61 +114,70 @@ mod tests {
     }
 
     #[test]
-    fn every_public_asset_is_declared_or_indexed_once() {
+    fn catalog_covers_embedded_files_once_at_their_current_urls()
+    -> Result<(), Box<dyn std::error::Error>> {
         let mut embedded = BTreeSet::new();
         paths(&PUBLIC, &mut embedded);
-        let declared: BTreeSet<_> = VERSIONED
-            .iter()
-            .map(|(path, _)| (*path).to_owned())
-            .chain(STABLE.iter().map(|(path, _)| (*path).to_owned()))
-            .chain(IMAGES.urls_by_source.keys().map(|path| (*path).to_owned()))
-            .collect();
-        assert_eq!(embedded, declared);
-        assert_eq!(
-            embedded.len(),
-            VERSIONED.len() + STABLE.len() + IMAGES.urls_by_source.len()
-        );
+        let mut sources = BTreeSet::new();
+        let mut urls = BTreeSet::new();
+        for entry in NAMED.0.iter().chain(IMAGES.0).chain(STABLE.0) {
+            assert!(
+                sources.insert(entry.source.to_owned()),
+                "duplicate source: {}",
+                entry.source
+            );
+            assert!(urls.insert(entry.url), "duplicate URL: {}", entry.url);
+            assert!(
+                assets::lookup(entry.url).is_none(),
+                "shared URL: {}",
+                entry.url
+            );
+
+            let file = PUBLIC.get_file(entry.source).ok_or("missing asset")?;
+            let hash = u64::from_be_bytes(Sha256::digest(file.contents())[..8].try_into()?);
+            assert_eq!(entry.hash, format!("{hash:016x}"));
+            assert_eq!(url(entry.source), entry.url);
+            if STABLE.by_url(entry.url).is_some() {
+                assert_eq!(entry.url, format!("/{}", entry.source));
+            } else {
+                assert!(entry.url.contains(&format!(".{}", entry.hash)));
+                assert_eq!(
+                    immutable_entry(entry.url).map(|found| found.source),
+                    Some(entry.source)
+                );
+                assert!(immutable_entry(&entry.url.replacen(entry.hash, "stale", 1)).is_none());
+                let unversioned = format!("/static/{}", entry.source.replace(' ', "%20"));
+                assert!(immutable_entry(&unversioned).is_none());
+            }
+        }
+        assert_eq!(sources, embedded);
+        assert_eq!(url("missing.png"), "/static/missing");
+        Ok(())
     }
 
-    #[test]
-    fn hashes_match_embedded_bytes_and_stale_urls_fail() -> Result<(), Box<dyn std::error::Error>> {
-        for source in VERSIONED
-            .iter()
-            .map(|(path, _)| *path)
-            .chain(IMAGES.urls_by_source.keys().copied())
-        {
-            let file = PUBLIC.get_file(source).ok_or("declared asset missing")?;
-            let digest = Sha256::digest(file.contents());
-            let mut hash = String::with_capacity(16);
-            for byte in &digest[..8] {
-                hash.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
-                hash.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
-            }
-            let request = url(source).replace("%20", " ");
-            assert!(request.contains(&format!(".{hash}")));
-            assert!(matches!(
-                lookup(request.trim_start_matches('/')),
-                Some(Asset::Immutable(_))
-            ));
-            assert!(lookup(request.replace(&hash, "stale").trim_start_matches('/')).is_none());
-            assert!(lookup(source).is_none());
-        }
-        for &(source, hash) in STABLE {
-            let digest = Sha256::digest(
-                PUBLIC
-                    .get_file(source)
-                    .ok_or("stable asset missing")?
-                    .contents(),
-            );
-            let mut actual = String::with_capacity(16);
-            for byte in &digest[..8] {
-                actual.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
-                actual.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
-            }
-            assert_eq!(hash, actual);
-            assert!(matches!(lookup(source), Some(Asset::Revalidate(_, _))));
-        }
-        assert_eq!(url("missing.png"), "/static/missing");
+    #[tokio::test]
+    async fn encoded_image_is_resolved_from_the_request_path()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let source = "images/armors/portraits/Heavy Armor.png";
+        let path = url(source);
+        assert!(path.starts_with("/static/images/armors/portraits/Heavy%20Armor."));
+        let response = serve(format!("{path}?download=1").parse()?, HeaderMap::new()).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CONTENT_TYPE], "image/png");
+        assert_eq!(response.headers()[header::CACHE_CONTROL], IMMUTABLE);
+        let bytes = PUBLIC
+            .get_file(source)
+            .ok_or("missing armor image")?
+            .contents();
+        assert_eq!(
+            to_bytes(response.into_body(), bytes.len()).await?.as_ref(),
+            bytes
+        );
+
+        let double_encoded = path.replace("%20", "%2520");
+        let missing = serve(double_encoded.parse()?, HeaderMap::new()).await;
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+        assert_eq!(missing.headers()[header::CACHE_CONTROL], "no-store");
         Ok(())
     }
 }

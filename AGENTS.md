@@ -3,8 +3,9 @@
 ## Stack
 
 - Rust 2024, pinned to Rust 1.99.1 by `rust-toolchain.toml`.
-- Axum HTTP server with Askama HTML templates and vendored HTMX.
-- Tailwind CSS with Catppuccin themes; `build.rs` invokes the standalone CLI.
+- Axum HTTP server with Askama HTML templates. `nine_dev_site_lib` supplies HTMX,
+  the Catppuccin palette, the theme switcher, and shared icons.
+- `nine_dev_site_build` invokes the standalone Tailwind CLI and fingerprints assets.
 - Static typed game catalogs; no database or required runtime environment.
 - Public assets and templates embedded into the `valorant-randomizer` executable.
 - Forgejo Actions on FreeBSD runners and Railway deployment using Railpack.
@@ -44,15 +45,20 @@ into `public/` because its contents are compiled into the executable.
 
 ## Architecture
 
-- `src/main.rs` is the entrypoint and HTTP routing layer.
-- `src/observability.rs` owns JSON logging, optional OTLP logs/metrics, and request
-  middleware. `observability/README.md` documents configuration and the dashboard.
-  Preserve finite route/method labels, omit client data, and keep export off by
-  default. Never forward SDK/exporter diagnostic events into the OTLP log bridge.
+- `src/main.rs` initializes shared startup and telemetry before Tokio, then mounts
+  the routes and request middleware. The app supplies the service identity and
+  route labels for its catch-all. Keep arbitrary request paths out of metrics.
+  `observability/README.md` documents configuration and the dashboard.
 - Rust modules under `src/` contain the game catalogs and randomization rules.
 - `templates/` contains Askama pages and HTMX fragments.
-- `public/` contains browser scripts, CSS, icons, and game images.
-- `build.rs` prepares embedded static assets for the build.
+- Edit `src/style/` for site CSS. `build.rs` generates the ignored Catppuccin
+  aliases and tracked `public/app.css` before fingerprinting the final files.
+- Add site images under `public/images/`; the build indexes them automatically.
+  Declare other public files in `src/static_assets.rs`. Use `static_assets::url`
+  for site-owned files and library constants for shared assets. Pass the encoded
+  `uri.path()` to lookup so names containing spaces resolve. Stable font, icon,
+  and manifest URLs revalidate with ETags.
+- `/about` includes the shared browser notices and links to the local font notices.
 - Full pages render on the server; HTMX requests update the applicable fragment.
 - Browser scripts handle presentation and local UI preferences.
 
@@ -77,9 +83,11 @@ must honor enabled items, available credits, and armor behavior.
 ## CI and deployment
 
 Forgejo Actions (`.forgejo/workflows/`) uses the `ci-rust` and `ci-security`
-FreeBSD runners. The build workflow checks formatting, strict Clippy, tests,
-and the locked build. Semgrep and Trivy cover source and secret scanning; the
-security workflow receives no secrets for pull requests. Do not substitute
+FreeBSD runners. The build workflow installs Tailwind 4.3.4 and Python 3, checks
+formatting, runs strict Clippy and tests, builds with the lockfile, then runs
+`python3 scripts/check_otlp.py` against the debug executable. Semgrep and Trivy
+cover source and secret scanning; the security workflow receives no secrets
+for pull requests. Do not substitute
 GitHub Actions or add credentials to untrusted pull-request jobs.
 
 Railway is the only deployment target. `.railway/railway.go` defines the service

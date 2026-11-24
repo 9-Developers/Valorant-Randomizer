@@ -7,11 +7,11 @@ pub struct Agent {
 }
 
 impl Agent {
-    pub fn icon(&self) -> String {
+    pub fn icon(&self) -> &'static str {
         image_path("agents", "icons", self.name)
     }
 
-    pub fn portrait(&self) -> String {
+    pub fn portrait(&self) -> &'static str {
         image_path("agents", "portraits", self.name)
     }
 }
@@ -42,16 +42,16 @@ pub struct Item {
 }
 
 impl Item {
-    pub fn icon(&self) -> String {
+    pub fn icon(&self) -> &'static str {
         image_path(self.kind.image_folder(), "icons", self.name)
     }
 
-    pub fn portrait(&self) -> String {
+    pub fn portrait(&self) -> &'static str {
         image_path(self.kind.image_folder(), "portraits", self.name)
     }
 }
 
-fn image_path(folder: &str, size: &str, name: &str) -> String {
+fn image_path(folder: &str, size: &str, name: &str) -> &'static str {
     crate::static_assets::url(&format!("images/{folder}/{size}/{name}.png"))
 }
 

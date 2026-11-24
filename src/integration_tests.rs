@@ -5,6 +5,7 @@ use axum::{
     http::{Request, StatusCode, header},
     response::Response,
 };
+use nine_dev_site_lib::{assets, switcher};
 use tower::ServiceExt;
 
 use crate::{app, data, static_assets};
@@ -63,8 +64,8 @@ async fn page_routes_render_complete_documents_and_preserve_navigation() -> Test
         for link in ["/agent", "/weapon", "/about"] {
             assert!(body.contains(&format!("href=\"{link}\"")));
         }
-        assert!(body.contains("/static/vendor/htmx.min."));
-        assert!(body.contains("/static/app."));
+        assert!(body.contains(&format!("src=\"{}\"", assets::htmx::JS.url)));
+        assert!(body.contains(&format!("src=\"{}\"", static_assets::url("app.js"))));
         assert!(!body.contains("/_next/"));
         assert!(!body.contains("vercel-insights"));
     }
@@ -314,17 +315,43 @@ async fn budgets_are_clamped_and_invalid_form_values_are_rejected() -> TestResul
 }
 
 #[tokio::test]
+async fn shared_assets_in_the_about_page_serve_the_library_bytes() -> TestResult {
+    let page = html(request("GET", "/about", "", false).await?).await?;
+    for (asset, attribute, fragment) in [
+        (&switcher::JS, "src", ""),
+        (&assets::theme::PALETTE, "href", ""),
+        (&switcher::CSS, "href", ""),
+        (&assets::htmx::JS, "src", ""),
+        (&assets::icons::GITHUB, "href", "#icon"),
+        (&assets::icons::DISCORD, "href", "#icon"),
+    ] {
+        assert!(page.contains(&format!("{attribute}=\"{}{fragment}\"", asset.url)));
+        let response = request("GET", asset.url, "", false).await?;
+        assert_eq!(response.status(), StatusCode::OK, "{}", asset.url);
+        assert_eq!(response.headers()[header::CONTENT_TYPE], asset.content_type);
+        assert_eq!(
+            response.headers()[header::CACHE_CONTROL],
+            "public, max-age=31536000, immutable"
+        );
+        let body = to_bytes(response.into_body(), 2 * 1024 * 1024).await?;
+        assert_eq!(body.as_ref(), asset.bytes);
+    }
+    assert!(page.contains("Copyright (c) 2021 Catppuccin"));
+    assert!(page.contains("/fonts/NOTICE.txt"));
+    Ok(())
+}
+
+#[tokio::test]
 async fn fingerprinted_assets_are_immutable_and_stale_paths_fail() -> TestResult {
     for (source, content_type) in [
         ("app.css", "text/css"),
-        ("vendor/htmx.min.js", "javascript"),
         ("app.js", "javascript"),
-        ("theme.js", "javascript"),
+        ("tooltips.js", "javascript"),
         ("images/agents/portraits/Jett.png", "image/png"),
         ("images/armors/portraits/Heavy Armor.png", "image/png"),
     ] {
-        let uri = crate::static_assets::url(source);
-        let response = request("GET", &uri, "", false).await?;
+        let uri = static_assets::url(source);
+        let response = request("GET", uri, "", false).await?;
         assert_eq!(response.status(), StatusCode::OK, "{uri}");
         assert!(
             response.headers()[header::CONTENT_TYPE]
@@ -342,7 +369,8 @@ async fn fingerprinted_assets_are_immutable_and_stale_paths_fail() -> TestResult
             assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
         }
 
-        let stale = uri.replacen("/static/", "/static/stale-", 1);
+        let hash = uri.rsplit('.').nth(1).ok_or("missing asset fingerprint")?;
+        let stale = uri.replace(hash, "0000000000000000");
         assert_eq!(
             request("GET", &stale, "", false).await?.status(),
             StatusCode::NOT_FOUND
@@ -365,7 +393,7 @@ async fn fingerprinted_assets_are_immutable_and_stale_paths_fail() -> TestResult
 #[tokio::test]
 async fn monospace_font_is_served_from_the_same_origin() -> TestResult {
     let uri = "/fonts/source-code-pro-regular.woff2";
-    let stylesheet = html(request("GET", &static_assets::url("app.css"), "", false).await?).await?;
+    let stylesheet = html(request("GET", static_assets::url("app.css"), "", false).await?).await?;
     assert!(stylesheet.contains(uri));
 
     let response = request("GET", uri, "", false).await?;
@@ -393,11 +421,15 @@ async fn stable_browser_assets_revalidate() -> TestResult {
     let etag = response.headers()[header::ETAG].to_str()?.to_owned();
     let conditional = Request::builder()
         .uri(uri)
-        .header(header::IF_NONE_MATCH, etag.clone())
+        .header(header::IF_NONE_MATCH, format!("\"old\", W/{etag}"))
         .body(Body::empty())?;
     let cached = app().oneshot(conditional).await?;
     assert_eq!(cached.status(), StatusCode::NOT_MODIFIED);
     assert_eq!(cached.headers()[header::ETAG], etag);
+    assert_eq!(
+        cached.headers()[header::CACHE_CONTROL],
+        "public, max-age=0, must-revalidate"
+    );
     assert!(to_bytes(cached.into_body(), 1024).await?.is_empty());
     Ok(())
 }
