@@ -1,39 +1,8 @@
 @import "tailwindcss" source(none);
 @import "./catppuccin.aliases.css";
+@import "./fonts.generated.css";
 
 @source "../../templates";
-
-@font-face {
-  font-family: "Mulish";
-  font-style: normal;
-  font-weight: 200 900;
-  font-display: swap;
-  src: url("/fonts/mulish-latin.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Mulish";
-  font-style: italic;
-  font-weight: 200 900;
-  font-display: swap;
-  src: url("/fonts/mulish-latin-italic.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Oswald";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/oswald-latin-700.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Source Code Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/source-code-pro-regular.woff2") format("woff2");
-}
 
 @theme inline {
   --font-mono: "Source Code Pro", monospace;

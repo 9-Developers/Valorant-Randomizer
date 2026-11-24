@@ -18,8 +18,6 @@ use axum::{
 };
 use nine_dev_site_lib::{startup, telemetry::RequestMetrics};
 
-const ASSET_ROUTE: &str = "/{*path}";
-
 #[cfg(test)]
 fn app() -> Router {
     app_with_metrics(RequestMetrics::default())
@@ -32,7 +30,7 @@ fn app_with_metrics(metrics: RequestMetrics) -> Router {
         .route("/weapon", get(pages::weapon).post(pages::update_weapon))
         .route("/about", get(pages::about))
         .route("/health", get(|| async { "ok" }))
-        .route(ASSET_ROUTE, get(static_assets::serve))
+        .merge(static_assets::routes())
         .fallback(pages::not_found)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::map_response(|mut response: axum::response::Response| async {

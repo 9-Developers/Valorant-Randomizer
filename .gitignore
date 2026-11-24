@@ -15,6 +15,7 @@
 /.cargo-cache
 /valorant-randomizer
 /src/style/catppuccin.aliases.css
+/src/style/fonts.generated.css
 **/*.rs.bk
 *.pdb
 

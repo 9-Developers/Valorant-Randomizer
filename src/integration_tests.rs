@@ -391,21 +391,35 @@ async fn fingerprinted_assets_are_immutable_and_stale_paths_fail() -> TestResult
 }
 
 #[tokio::test]
-async fn monospace_font_is_served_from_the_same_origin() -> TestResult {
-    let uri = "/fonts/source-code-pro-regular.woff2";
+async fn stylesheet_uses_immutable_fonts_and_old_font_urls_still_revalidate() -> TestResult {
     let stylesheet = html(request("GET", static_assets::url("app.css"), "", false).await?).await?;
-    assert!(stylesheet.contains(uri));
-
-    let response = request("GET", uri, "", false).await?;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(response.headers()[header::CONTENT_TYPE], "font/woff2");
-    assert_eq!(
-        response.headers()[header::CACHE_CONTROL],
-        "public, max-age=0, must-revalidate"
-    );
-    assert!(response.headers().contains_key(header::ETAG));
-    let bytes = to_bytes(response.into_body(), 128 * 1024).await?;
-    assert!(bytes.starts_with(b"wOF2"));
+    for name in [
+        "mulish-latin",
+        "mulish-latin-italic",
+        "oswald-latin-700",
+        "source-code-pro-regular",
+    ] {
+        let source = format!("fonts/{name}.woff2");
+        let url = static_assets::url(&source);
+        assert!(url.starts_with("/static/fonts/") && stylesheet.contains(url));
+        let response = request("GET", url, "", false).await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CONTENT_TYPE], "font/woff2");
+        assert_eq!(
+            response.headers()[header::CACHE_CONTROL],
+            nine_dev_site_lib::serving::IMMUTABLE
+        );
+        let bytes = to_bytes(response.into_body(), 128 * 1024).await?;
+        assert!(bytes.starts_with(b"wOF2"));
+        let alias = request("GET", &format!("/{source}"), "", false).await?;
+        assert_eq!(alias.status(), StatusCode::OK);
+        assert!(alias.headers().contains_key(header::ETAG));
+        assert_eq!(
+            alias.headers()[header::CACHE_CONTROL],
+            "public, max-age=0, must-revalidate"
+        );
+        assert_eq!(to_bytes(alias.into_body(), bytes.len()).await?, bytes);
+    }
     Ok(())
 }
 
@@ -420,6 +434,7 @@ async fn stable_browser_assets_revalidate() -> TestResult {
     );
     let etag = response.headers()[header::ETAG].to_str()?.to_owned();
     let conditional = Request::builder()
+        .method("HEAD")
         .uri(uri)
         .header(header::IF_NONE_MATCH, format!("\"old\", W/{etag}"))
         .body(Body::empty())?;
@@ -431,6 +446,29 @@ async fn stable_browser_assets_revalidate() -> TestResult {
         "public, max-age=0, must-revalidate"
     );
     assert!(to_bytes(cached.into_body(), 1024).await?.is_empty());
+    let stale = app()
+        .oneshot(
+            Request::get(uri)
+                .header(header::IF_NONE_MATCH, "\"stale\"")
+                .body(Body::empty())?,
+        )
+        .await?;
+    assert_eq!(stale.status(), StatusCode::OK);
+    assert_eq!(stale.headers()[header::ETAG], etag);
+    Ok(())
+}
+
+#[tokio::test]
+async fn encoded_asset_paths_are_matched_once() -> TestResult {
+    let url = static_assets::url("images/armors/portraits/Heavy Armor.png");
+    assert!(url.contains("Heavy%20Armor."));
+    let head = request("HEAD", &format!("{url}?download=1"), "", false).await?;
+    assert_eq!(head.status(), StatusCode::OK);
+    assert!(to_bytes(head.into_body(), 0).await?.is_empty());
+    let miss = request("GET", &url.replace("%20", "%2520"), "", false).await?;
+    assert_eq!(miss.status(), StatusCode::NOT_FOUND);
+    assert!(!miss.headers().contains_key(header::CACHE_CONTROL));
+    assert!(to_bytes(miss.into_body(), 0).await?.is_empty());
     Ok(())
 }
 

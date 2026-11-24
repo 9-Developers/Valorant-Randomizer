@@ -47,17 +47,18 @@ into `public/` because its contents are compiled into the executable.
 
 - `src/main.rs` initializes shared startup and telemetry before Tokio, then mounts
   the routes and request middleware. The app supplies the service identity and
-  route labels for its catch-all. Keep arbitrary request paths out of metrics.
+  route labels for its stable asset aliases. Keep arbitrary request paths out of metrics.
   `observability/README.md` documents configuration and the dashboard.
 - Rust modules under `src/` contain the game catalogs and randomization rules.
 - `templates/` contains Askama pages and HTMX fragments.
 - Edit `src/style/` for site CSS. `build.rs` generates the ignored Catppuccin
-  aliases and tracked `public/app.css` before fingerprinting the final files.
+  aliases and font faces, then compiles `public/app.css` before fingerprinting it.
 - Add site images under `public/images/`; the build indexes them automatically.
-  Declare other public files in `src/static_assets.rs`. Use `static_assets::url`
-  for site-owned files and library constants for shared assets. Pass the encoded
-  `uri.path()` to lookup so names containing spaces resolve. Stable font, icon,
-  and manifest URLs revalidate with ETags.
+  Declare other public files and stable aliases in `build.rs`. Use `static_assets::url`
+  for site-owned files and library constants for shared assets. The shared
+  asset router handles encoded `/static/` URLs and the exact stable aliases;
+  other paths reach the page fallback. Stable font, notice, icon, and manifest
+  URLs revalidate with ETags.
 - `/about` includes the shared browser notices and links to the local font notices.
 - Full pages render on the server; HTMX requests update the applicable fragment.
 - Browser scripts handle presentation and local UI preferences.

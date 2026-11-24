@@ -80,7 +80,7 @@ Both instruments have only `http.route`, `http.request.method`, and
 `/weapon`, `/about`, `static`, or `unmatched`. Paths under `/static/` and
 `/robots.txt` are labeled `static` even on a miss. Exact URLs in the site's
 stable asset catalog (including icons, the web manifest, fonts, and font
-notices) are also `static`; other catch-all paths such as unknown files under
+notices) are also `static`; other unmatched paths such as unknown files under
 `/fonts/` are `unmatched`. Methods `GET`, `POST`, `HEAD`, `PUT`,
 `DELETE`, `PATCH`, and `OPTIONS` keep their names; all others collapse to `OTHER`.
 Health probes are excluded from request logs and metrics. Duration measures

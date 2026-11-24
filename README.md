@@ -36,7 +36,8 @@ when submitted.
 
 HTMX 4.0.0, the theme switcher, and the [bundled webfonts](public/fonts/NOTICE.txt)
 are served from the site itself. The About page includes their license notices.
-No CDN is needed at runtime.
+No CDN is needed at runtime. Stylesheets use fingerprinted font URLs; the
+existing `/fonts/` links remain available and support ETag revalidation.
 
 | Route | Purpose |
 | --- | --- |

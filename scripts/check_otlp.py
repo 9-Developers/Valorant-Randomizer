@@ -120,6 +120,7 @@ def exercise(settings, invalid=False):
                         404,
                     ),
                     ("GET", "/static/private-input", None, "static", "GET", 404),
+                    ("GET", "/robots.txt", None, "static", "GET", 404),
                     ("GET", "/private-input", None, "unmatched", "GET", 404),
                     (
                         "PRIVATE-METHOD",
@@ -127,7 +128,7 @@ def exercise(settings, invalid=False):
                         None,
                         "unmatched",
                         "OTHER",
-                        405,
+                        404,
                     ),
                 ]
                 for method, path, body, _, _, status in traffic:
