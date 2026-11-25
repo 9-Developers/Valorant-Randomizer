@@ -21,8 +21,6 @@
 
 @layer theme {
   :root {
-    color-scheme: dark;
-
     --ui-control: var(--ctp-surface0);
     --ui-field: var(--ctp-surface0);
     --ui-hover: var(--ctp-surface1);
@@ -32,8 +30,6 @@
   }
 
   [data-theme="latte"] {
-    color-scheme: light;
-
     /* Keep dark text readable on hovered, selected, and elevated surfaces. */
     --ui-hover: var(--ctp-mantle);
     --ui-selected: var(--ctp-surface0);
