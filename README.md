@@ -23,7 +23,7 @@ Then run:
 cargo run --locked
 ```
 
-The repository pins Rust 1.99.1. Open [localhost:3000](http://localhost:3000).
+The repository pins Rust 1.100.0. Open [localhost:8080](http://localhost:8080).
 Rust renders pages and handles randomization; HTMX updates the relevant content
 without reloading the page. Rebuild after changing templates or embedded assets.
 
@@ -54,10 +54,10 @@ No environment variables are required. Optional settings are:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `HOST` | `0.0.0.0` | Listen address |
-| `PORT` | `3000` | Listen port |
+| `PORT` | `8080` | Listen port |
 | `RUST_LOG` | `info` | Tracing filter |
 
-For example, run locally on another port with `PORT=8080 cargo run --locked`.
+To use the previous local port, run `PORT=3000 cargo run --locked`.
 The server loads a local `.env` when present; exported values take precedence.
 Invalid supplied settings fail startup. `HOST` must be an IP address and `PORT`
 must be an integer from 1 to 65535. Local `.env` files are ignored by Git.
@@ -73,7 +73,8 @@ configuring the staging service.
 
 ## Verification
 
-Run the same Rust checks as Forgejo Actions before committing:
+For the telemetry check, install `opentelemetry-proto` in a Python 3 virtual
+environment. Run:
 
 ```sh
 cargo fmt --all -- --check
@@ -83,7 +84,9 @@ cargo build --locked
 python3 scripts/check_otlp.py
 ```
 
-The Python 3 smoke test sends telemetry to a local receiver and needs no credentials.
+The smoke test fetches a pinned checker from `9dev-site-lib` and sends telemetry
+to a local receiver. To run offline with a checkout containing the 0.12.0 release,
+use `python3 scripts/check_otlp.py --site-lib /path/to/9dev-site-lib`.
 Forgejo Actions runs Semgrep and Trivy security scans on FreeBSD runners.
 Commit `Cargo.lock` when dependencies change.
 

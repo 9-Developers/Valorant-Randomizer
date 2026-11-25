@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Exercise the built server using a local OTLP receiver; no cloud credentials."""
+"""Check the randomizer's HTTP telemetry and application log contract on loopback."""
 
+import argparse
 from contextlib import closing
 import http.client
 import http.server
@@ -10,18 +11,75 @@ from pathlib import Path
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 
+from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
+    ExportLogsServiceRequest,
+)
+
 BINARY = Path(__file__).resolve().parents[1] / "target/debug/valorant-randomizer"
-RECEIVED = []
+# scripts/check_otlp.py from nine_dev_site_lib-v0.12.0.
+CHECKER_BLOB = "da577f8b48f426a5c1d45854448b0afa058e3f2d"
+LIBRARY_URL = "https://git.9dev.tech/9-Developers/9dev-site-lib.git"
 
 
-class Receiver(http.server.BaseHTTPRequestHandler):
+def check_requests(site_lib):
+    cases = [
+        ("--get", "/agent?private-input=private-input", "/agent", "200"),
+        ("--request", "POST", "/weapon", "money=private-input", "/weapon", "422"),
+        ("--request", "PUT", "/agent", "", "/agent", "405"),
+        ("--get", "/fonts/mulish-latin.woff2", "static", "200"),
+        ("--get", "/fonts/private-input.woff2", "unmatched", "404"),
+        ("--get", "/static/private-input", "static", "404"),
+        ("--get", "/robots.txt", "static", "404"),
+        ("--get", "/private-input", "unmatched", "404"),
+        ("--request", "PRIVATE-METHOD", "/private-input", "", "unmatched", "404"),
+    ]
+    with tempfile.TemporaryDirectory() as temp:
+        git = ["git", "-C", site_lib or temp]
+        if site_lib is None:
+            subprocess.run([*git, "init", "--quiet"], check=True)
+            subprocess.run(
+                [
+                    *git,
+                    "fetch",
+                    "--quiet",
+                    "--no-tags",
+                    "--depth=1",
+                    LIBRARY_URL,
+                    CHECKER_BLOB,
+                ],
+                check=True,
+            )
+        checker = Path(temp) / "shared_otlp.py"
+        with checker.open("wb") as out:
+            subprocess.run(
+                [*git, "cat-file", "blob", CHECKER_BLOB], stdout=out, check=True
+            )
+        subprocess.run(
+            [
+                sys.executable,
+                checker,
+                "--server",
+                BINARY,
+                "--service",
+                "valorant-randomizer",
+                *(arg for case in cases for arg in case),
+            ],
+            check=True,
+        )
+
+
+# The shared check covers request dimensions and metrics, but not the local
+# JSON log format or which application lifecycle events reach the exporter.
+class LogReceiver(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
-        RECEIVED.append((self.path, dict(self.headers), body))
+        if self.path == "/v1/logs":
+            self.server.log_batches.append(body)
         self.send_response(200)
         self.send_header("Content-Type", "application/x-protobuf")
         self.send_header("Content-Length", "0")
@@ -31,31 +89,17 @@ class Receiver(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
-
-
-def fetch(port, path="/health", method="GET", body=None):
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
-    with closing(connection):
-        connection.request(
-            method,
-            path,
-            body,
-            {
-                "Authorization": "Bearer private-input",
-                "Cookie": "private-input",
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-        )
-        with connection.getresponse() as response:
+def get(port, path):
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=1)) as conn:
+        conn.request("GET", path)
+        with conn.getresponse() as response:
             return response.status
 
 
-def exercise(settings, invalid=False):
-    # Do not inherit any telemetry settings or load the real checkout's .env.
+def check_app_logs(receiver_port, cwd):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
     env = {
         k: v
         for k, v in os.environ.items()
@@ -63,163 +107,93 @@ def exercise(settings, invalid=False):
             ("OTEL_", "RUST_LOG", "DEPLOYMENT_ENVIRONMENT", "HOST", "PORT")
         )
     }
-    port = free_port()
     env.update(
         HOST="127.0.0.1",
         PORT=str(port),
         RUST_LOG="info",
         NO_PROXY="127.0.0.1",
         no_proxy="127.0.0.1",
-        OTEL_METRIC_EXPORT_INTERVAL="60000",
-        OTEL_BLRP_SCHEDULE_DELAY="60000",
+        OTEL_EXPORTER_OTLP_ENDPOINT=f"http://127.0.0.1:{receiver_port}",
     )
-    env.update(settings)
-    with tempfile.TemporaryDirectory() as cwd:
-        process = subprocess.Popen(
-            [str(BINARY)],
-            cwd=cwd,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
+    with subprocess.Popen(
+        [BINARY],
+        cwd=cwd,
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    ) as process:
         try:
-            if invalid:
-                out, err = process.communicate(timeout=10)
-                assert process.returncode != 0
-                assert "server configuration failed" in err
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    raise AssertionError(
+                        f"server exited before readiness: {process.stderr.read()}"
+                    )
+                try:
+                    if get(port, "/health") == 200:
+                        break
+                except OSError:
+                    pass
+                time.sleep(0.05)
             else:
-                for _ in range(100):
-                    assert process.poll() is None, "server exited before readiness"
-                    try:
-                        if fetch(port) == 200:
-                            break
-                    except OSError:
-                        pass
-                    time.sleep(0.05)
-                else:
-                    raise AssertionError("server never became ready")
-                traffic = [
-                    (
-                        "GET",
-                        "/agent?private-input=private-input",
-                        None,
-                        "/agent",
-                        "GET",
-                        200,
-                    ),
-                    ("POST", "/weapon", "money=private-input", "/weapon", "POST", 422),
-                    ("PUT", "/agent", None, "/agent", "PUT", 405),
-                    ("GET", "/fonts/mulish-latin.woff2", None, "static", "GET", 200),
-                    (
-                        "GET",
-                        "/fonts/private-input.woff2",
-                        None,
-                        "unmatched",
-                        "GET",
-                        404,
-                    ),
-                    ("GET", "/static/private-input", None, "static", "GET", 404),
-                    ("GET", "/robots.txt", None, "static", "GET", 404),
-                    ("GET", "/private-input", None, "unmatched", "GET", 404),
-                    (
-                        "PRIVATE-METHOD",
-                        "/private-input",
-                        None,
-                        "unmatched",
-                        "OTHER",
-                        404,
-                    ),
-                ]
-                for method, path, body, _, _, status in traffic:
-                    assert fetch(port, path, method, body) == status, (method, path)
-                # No interval wait: both signals must flush on graceful shutdown.
-                process.send_signal(signal.SIGTERM)
-                out, err = process.communicate(timeout=20)
-                assert process.returncode == 0, err
-                logs = [json.loads(line) for line in out.splitlines()]
-                requests = [
-                    log
-                    for log in logs
-                    if log["fields"].get("message") == "HTTP request completed"
-                ]
-                expected = sorted(
-                    (route, method, status)
-                    for _, _, _, route, method, status in traffic
-                )
-                observed = []
-                for log in requests:
-                    fields = log["fields"]
-                    observed.append(
-                        (fields["route"], fields["method"], fields["status"])
-                    )
-                    assert log["target"] == "nine_dev_site::http"
-                    assert log["level"] == (
-                        "WARN" if fields["status"] >= 400 else "INFO"
-                    )
-                    assert fields["duration_seconds"] >= 0
-                assert sorted(observed) == expected, requests
-            assert "private-input" not in out + err
-            assert "PRIVATE-METHOD" not in out + err
-            assert "dummy-credential" not in out + err
-            assert "secret-marker" not in out + err
+                raise AssertionError("server never became ready")
+            assert get(port, "/agent") == 200
+            assert get(port, "/missing") == 404
+            process.send_signal(signal.SIGTERM)
+            stdout, stderr = process.communicate(timeout=20)
+            assert process.returncode == 0, stderr
         finally:
             if process.poll() is None:
                 process.kill()
                 process.communicate()
 
+    logs = [json.loads(line) for line in stdout.splitlines()]
+    assert any(
+        row["fields"].get("message") == "observability initialized" for row in logs
+    )
+    requests = [
+        row for row in logs if row["fields"].get("message") == "HTTP request completed"
+    ]
+    assert [(r["fields"]["status"], r["level"]) for r in requests] == [
+        (200, "INFO"),
+        (404, "WARN"),
+    ]
+    assert all(
+        r["target"] == "nine_dev_site::http" and r["fields"]["duration_seconds"] >= 0
+        for r in requests
+    )
+
 
 if __name__ == "__main__":
-    receiver = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Receiver)
-    worker = threading.Thread(target=receiver.serve_forever, daemon=True)
-    worker.start()
-    try:
-        exercise({})
-        assert not RECEIVED, "export should be disabled by default"
-        exercise(
-            {
-                "OTEL_EXPORTER_OTLP_ENDPOINT": f"http://127.0.0.1:{receiver.server_port}/otlp",
-                "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Basic dummy-credential",
-                "DEPLOYMENT_ENVIRONMENT": "staging",
-            }
-        )
-        assert {path for path, _, _ in RECEIVED} == {
-            "/otlp/v1/logs",
-            "/otlp/v1/metrics",
-        }
-        for _, headers, body in RECEIVED:
-            lowered = {key.lower(): value for key, value in headers.items()}
-            assert lowered["authorization"] == "Basic dummy-credential"
-            assert lowered["content-type"] == "application/x-protobuf"
-            assert body and body[0] == 10, "expected an OTLP protobuf resource envelope"
-            assert b"valorant-randomizer" in body and b"staging" in body
-            assert b"private-input" not in body and b"dummy-credential" not in body
-            assert b"PRIVATE-METHOD" not in body and b"/health" not in body
-        metrics = b"".join(
-            body for path, _, body in RECEIVED if path.endswith("/metrics")
-        )
-        logs = b"".join(body for path, _, body in RECEIVED if path.endswith("/logs"))
-        assert b"http.server.requests" in metrics
-        assert b"http.server.request.duration" in metrics
-        for label in (b"/agent", b"/weapon", b"static", b"unmatched", b"OTHER"):
-            assert label in metrics and label in logs
-        assert b"HTTP request completed" in logs
-        assert b"listening" in logs, "expected application lifecycle log in OTLP"
-        assert b"observability initialized" not in logs, (
-            "library startup event is local only"
-        )
-        exercise(
-            {
-                "OTEL_EXPORTER_OTLP_ENDPOINT": "https://secret-marker:password@example.com"
-            },
-            invalid=True,
-        )
-        exercise(
-            {"OTEL_EXPORTER_OTLP_ENDPOINT": f"http://127.0.0.1:{free_port()}/otlp"}
-        )
-        print(
-            "OTLP smoke checks passed: disabled, logs/metrics wire export, auth, privacy, shutdown, invalid config, receiver outage"
-        )
-    finally:
-        receiver.shutdown()
-        receiver.server_close()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--site-lib",
+        type=Path,
+        help="read the pinned checker from a local 9dev-site-lib checkout",
+    )
+    check_requests(parser.parse_args().site_lib)
+    with http.server.HTTPServer(("127.0.0.1", 0), LogReceiver) as receiver:
+        receiver.log_batches = []
+        worker = threading.Thread(target=receiver.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with tempfile.TemporaryDirectory() as cwd:
+                check_app_logs(receiver.server_port, cwd)
+        finally:
+            receiver.shutdown()
+            worker.join()
+    messages = {
+        record.body.string_value
+        for body in receiver.log_batches
+        for group in ExportLogsServiceRequest.FromString(body).resource_logs
+        for scope in group.scope_logs
+        for record in scope.log_records
+    }
+    assert "listening" in messages, "application lifecycle event missing from OTLP"
+    assert "observability initialized" not in messages, (
+        "library startup event must stay local"
+    )
+    print(
+        "Application log checks passed: request severity, target, duration, and lifecycle filtering"
+    )

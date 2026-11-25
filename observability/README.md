@@ -175,6 +175,9 @@ environment name and `OTEL_RESOURCE_ATTRIBUTES` do not set this value. A strict
 
 ## Local and staging verification
 
+Install `opentelemetry-proto` in your Python 3 environment before running the
+wire checks (`python3 -m pip install opentelemetry-proto` in a virtual environment).
+
 ```sh
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
@@ -183,12 +186,15 @@ cargo build --locked
 python3 scripts/check_otlp.py
 ```
 
-The smoke check uses a loopback OTLP mock and dummy credentials in an isolated
-temporary working directory. It verifies real binary HTTP/protobuf export,
-headers, both signal paths, application event filtering, static versus unmatched
-labels, health exclusion, rejected methods/forms, privacy, shutdown flushing,
-disabled export, invalid configuration, and receiver failure. It never loads
-the checkout's `.env` or calls Grafana.
+The smoke check fetches the shared checker pinned to `nine_dev_site_lib` 0.12.0.
+Pass `--site-lib /path/to/9dev-site-lib` to use that Git object offline.
+The checker runs the real binary in a temporary directory with a loopback
+receiver. It verifies that counters and histogram counts increase while serving,
+then checks the final flush on shutdown. Cases cover asset and fallback labels,
+rejected methods and forms, health-probe exclusion, privacy, disabled export,
+invalid configuration, and receiver failure. A separate check verifies stdout
+severity and which lifecycle events reach OTLP. Neither check loads the
+checkout's `.env` or calls Grafana.
 
 When staging is deployed, visit `/agent`, submit a randomizer form, and request
 an unknown path. Wait two export intervals (about two minutes). Confirm logs,

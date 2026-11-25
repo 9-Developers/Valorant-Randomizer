@@ -2,7 +2,7 @@
 
 ## Stack
 
-- Rust 2024, pinned to Rust 1.99.1 by `rust-toolchain.toml`.
+- Rust 2024, pinned to Rust 1.100.0 by `rust-toolchain.toml`.
 - Axum HTTP server with Askama HTML templates. `nine_dev_site_lib` supplies HTMX,
   the Catppuccin palette, the theme switcher, and shared icons.
 - `nine_dev_site_build` invokes the standalone Tailwind CLI and fingerprints assets.
@@ -35,7 +35,7 @@ before building locally. No JavaScript package installation is needed.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `HOST` | `0.0.0.0` | Listen address |
-| `PORT` | `3000` | Listen port |
+| `PORT` | `8080` | Listen port |
 | `RUST_LOG` | `info` | Tracing filter |
 
 No environment variable is required. A local `.env` is loaded when present;
@@ -45,9 +45,10 @@ into `public/` because its contents are compiled into the executable.
 
 ## Architecture
 
-- `src/main.rs` initializes shared startup and telemetry before Tokio, then mounts
-  the routes and request middleware. The app supplies the service identity and
-  route labels for its stable asset aliases. Keep arbitrary request paths out of metrics.
+- `src/main.rs` loads `.env` and initializes telemetry before `server::run`
+  starts Tokio. Instrument the finished router with the site catalog. The app
+  owns the `valorant-randomizer` identity and labels an unmatched `/robots.txt`
+  as `static`. Keep arbitrary request paths out of metrics.
   `observability/README.md` documents configuration and the dashboard.
 - Rust modules under `src/` contain the game catalogs and randomization rules.
 - `templates/` contains Askama pages and HTMX fragments.
@@ -84,12 +85,13 @@ must honor enabled items, available credits, and armor behavior.
 ## CI and deployment
 
 Forgejo Actions (`.forgejo/workflows/`) uses the `ci-rust` and `ci-security`
-FreeBSD runners. The build workflow installs Tailwind 4.3.5 and Python 3, checks
-formatting, runs strict Clippy and tests, builds with the lockfile, then runs
-`python3 scripts/check_otlp.py` against the debug executable. Semgrep and Trivy
-cover source and secret scanning; the security workflow receives no secrets
-for pull requests. Do not substitute
-GitHub Actions or add credentials to untrusted pull-request jobs.
+FreeBSD runners. The build workflow installs Tailwind 4.3.5, Python 3, and
+`devel/py-opentelemetry-proto`. It checks formatting, runs strict Clippy and
+tests, builds with the lockfile, then runs `python3 scripts/check_otlp.py`
+against the debug executable. The script pins the shared checker by Git blob and
+checks site-specific lifecycle and stdout logs. Semgrep and Trivy cover source
+and secret scanning; the security workflow receives no secrets for pull requests.
+Do not substitute GitHub Actions or add credentials to untrusted pull-request jobs.
 
 Railway is the only deployment target. `.railway/railway.go` defines the service
 using Go Infrastructure as Code and the named partial `limpdick.io`. Preview

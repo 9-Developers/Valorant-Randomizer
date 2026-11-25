@@ -24,7 +24,7 @@ jobs:
 
       - name: Install build and smoke-test tools
         run: |
-          pkg install -y python3
+          pkg install -y python3 devel/py-opentelemetry-proto
           npm install --no-save --no-package-lock @tailwindcss/cli@4.3.5 tailwindcss@4.3.5
           echo "$PWD/node_modules/.bin" >> "$FORGEJO_PATH"
 
