@@ -61,7 +61,7 @@ impl Default for LoadoutOptions {
 
 impl LoadoutOptions {
     pub fn normalized_money(self) -> u16 {
-        self.money.clamp(0, 9000) as u16
+        u16::try_from(self.money.min(9000)).unwrap_or(0)
     }
 }
 
@@ -76,7 +76,7 @@ pub struct Loadout {
 }
 
 impl Loadout {
-    pub fn total(&self) -> u16 {
+    pub const fn total(&self) -> u16 {
         self.money - self.remaining
     }
 }
@@ -87,7 +87,7 @@ pub fn random_agent(selected_ids: &[String]) -> Option<&'static Agent> {
         .choose(&mut rand::rng())
 }
 
-pub fn random_loadout(options: &LoadoutOptions, selected_ids: &[String]) -> Loadout {
+pub fn random_loadout(options: LoadoutOptions, selected_ids: &[String]) -> Loadout {
     loadout_with_rng(options, selected_ids, &mut rand::rng())
 }
 
@@ -111,7 +111,7 @@ impl Slot {
 }
 
 fn loadout_with_rng(
-    options: &LoadoutOptions,
+    options: LoadoutOptions,
     selected_ids: &[String],
     rng: &mut impl Rng,
 ) -> Loadout {
@@ -196,7 +196,7 @@ mod tests {
                 for money in [0, 1, 300, 400, 650, 800, 850, 1000, 2900, 4700, 9000] {
                     for _ in 0..32 {
                         let result = loadout_with_rng(
-                            &LoadoutOptions {
+                            LoadoutOptions {
                                 armor,
                                 loadout,
                                 money,
@@ -251,7 +251,7 @@ mod tests {
                 selections(&["operator", "sheriff", "heavy-armor", "unknown"]),
             ] {
                 let result = loadout_with_rng(
-                    &LoadoutOptions {
+                    LoadoutOptions {
                         loadout,
                         money: 0,
                         ..Default::default()
@@ -287,7 +287,7 @@ mod tests {
         for loadout in MODES {
             for _ in 0..64 {
                 let result = loadout_with_rng(
-                    &LoadoutOptions {
+                    LoadoutOptions {
                         armor: ArmorSetting::Naked,
                         loadout,
                         money: 1650,
@@ -302,10 +302,10 @@ mod tests {
                         assert_eq!(result.sidearm.map(|item| item.id), Some("sheriff"));
                     }
                     LoadoutSetting::Primary => {
-                        assert_eq!(result.primary.map(|item| item.id), Some("bucky"))
+                        assert_eq!(result.primary.map(|item| item.id), Some("bucky"));
                     }
                     LoadoutSetting::Sidearm => {
-                        assert_eq!(result.sidearm.map(|item| item.id), Some("sheriff"))
+                        assert_eq!(result.sidearm.map(|item| item.id), Some("sheriff"));
                     }
                     LoadoutSetting::Weapon => assert!(
                         result
@@ -329,7 +329,7 @@ mod tests {
         let mut saw_armor = false;
         let mut saw_primary = false;
         for _ in 0..64 {
-            let result = loadout_with_rng(&options, &selected, &mut rng);
+            let result = loadout_with_rng(options, &selected, &mut rng);
             saw_armor |= result.armor.is_some();
             saw_primary |= result.primary.is_some();
             assert_ne!(result.armor.is_some(), result.primary.is_some());
@@ -350,7 +350,7 @@ mod tests {
             (10_000, 9000),
             (i32::MAX, 9000),
         ] {
-            let result = random_loadout(&LoadoutOptions { money, ..defaults }, &[]);
+            let result = random_loadout(LoadoutOptions { money, ..defaults }, &[]);
             assert_eq!(result.money, expected);
             assert_eq!(result.remaining, expected);
         }

@@ -4,7 +4,7 @@ use include_dir::{Dir, File, include_dir};
 use nine_dev_site_lib::{catalog::SiteCatalog, serving};
 
 static PUBLIC: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/public");
-pub(crate) static CATALOG: SiteCatalog = include!(concat!(env!("OUT_DIR"), "/public_assets.rs"));
+pub static CATALOG: SiteCatalog = include!(concat!(env!("OUT_DIR"), "/public_assets.rs"));
 
 pub fn routes() -> axum::Router {
     serving::asset_router(&CATALOG, |source| {

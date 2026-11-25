@@ -2,10 +2,11 @@
 name = "valorant-randomizer"
 version = "3.0.0"
 edition = "2024"
-rust-version = "1.95"
 description = "Valorant agent and loadout randomizer with Axum and HTMX"
 license = "BSD-3-Clause"
 repository = "https://codeberg.org/9-Developers/Valorant-Randomizer"
+keywords = ["axum", "htmx", "randomizer", "valorant"]
+categories = ["games", "web-programming"]
 
 [build-dependencies]
 nine_dev_site_build = "0.2.4"
@@ -36,8 +37,15 @@ tower = { version = "0.5", features = ["util"] }
 unsafe_code = "forbid"
 
 [lints.clippy]
-unwrap_used = "deny"
+cargo = { level = "warn", priority = -1 }
 expect_used = "deny"
+missing_errors_doc = "deny"
+missing_panics_doc = "deny"
+multiple_crate_versions = "allow"
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+too_many_arguments = "allow"
+unwrap_used = "deny"
 
 [profile.release]
 lto = "thin"

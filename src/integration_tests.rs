@@ -161,7 +161,7 @@ async fn agent_posts_accept_repeated_ids_and_normalize_unknown_or_duplicate_valu
 
     for form in ["action=roll", "selected=unknown&action=toggle:unknown"] {
         let empty = html(request("POST", "/agent", form, true).await?).await?;
-        assert!(selected_ids(&empty).is_empty());
+        assert_eq!(selected_ids(&empty), Vec::<&str>::new());
         assert!(empty.contains(">No Agents Selected</h3>"));
     }
     Ok(())
@@ -267,7 +267,7 @@ async fn empty_weapon_selections_keep_classic_fallback_only_in_supported_modes()
             .await?,
         )
         .await?;
-        assert!(selected_ids(&body).is_empty());
+        assert_eq!(selected_ids(&body), Vec::<&str>::new());
         assert_eq!(body.contains(">Classic</h3>"), mode != "primary");
         assert_eq!(
             body.contains("No selected items fit your budget."),

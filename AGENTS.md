@@ -23,7 +23,7 @@ React, TypeScript, Bun, or Vercel runtime.
 | `cargo fmt --all` | Format Rust source |
 | `cargo fmt --all -- --check` | Check formatting |
 | `cargo clippy --all-targets --locked -- -D warnings` | Lint all targets |
-| `cargo test --locked` | Run the Rust tests |
+| `cargo test --locked --all-targets` | Run the Rust tests |
 
 Run formatting, Clippy, and tests before every commit. Commit `Cargo.lock`.
 The build embeds public assets, so changes to assets or templates require a
