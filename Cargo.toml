@@ -4,7 +4,7 @@ version = "3.0.0"
 edition = "2024"
 description = "Valorant agent and loadout randomizer with Axum and HTMX"
 license = "BSD-3-Clause"
-repository = "https://codeberg.org/9-Developers/Valorant-Randomizer"
+repository = "https://git.9dev.tech/9-Developers/Valorant-Randomizer"
 keywords = ["axum", "htmx", "randomizer", "valorant"]
 categories = ["games", "web-programming"]
 

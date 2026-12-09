@@ -84,11 +84,11 @@ must honor enabled items, available credits, and armor behavior.
 
 ## CI and deployment
 
-Forgejo Actions (`.forgejo/workflows/`) uses the `ci-rust` and `ci-security`
-FreeBSD runners. The build workflow installs Tailwind 4.3.5, Python 3, and
-`devel/py-opentelemetry-proto`. It checks formatting, runs strict Clippy and
-tests, builds with the lockfile, then runs `python3 scripts/check_otlp.py`
-against the debug executable. The script pins the shared checker by Git blob and
+Forgejo Actions (`.forgejo/workflows/`) uses the `rust/freebsd/amd64` and
+`security/freebsd/amd64` FreeBSD runners. The build workflow installs Tailwind
+4.3.5, Python 3, and `devel/py-opentelemetry-proto`. It checks formatting, runs
+strict Clippy and tests, builds with the lockfile, then runs
+`python3 scripts/check_otlp.py` against the debug executable. The script pins the shared checker by Git blob and
 checks site-specific lifecycle and stdout logs. Semgrep and Trivy cover source
 and secret scanning; the security workflow receives no secrets for pull requests.
 Do not substitute GitHub Actions or add credentials to untrusted pull-request jobs.

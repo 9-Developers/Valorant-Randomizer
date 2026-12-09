@@ -13,7 +13,7 @@ jobs:
   rust:
     name: Rust quality checks and build
     needs: security
-    runs-on: ci-rust
+    runs-on: rust/freebsd/amd64
     timeout-minutes: 20
     steps:
       - name: Check out repository
