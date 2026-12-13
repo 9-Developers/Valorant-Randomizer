@@ -19,35 +19,10 @@
 **/*.rs.bk
 *.pdb
 
-# Debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# Dependencies
-/node_modules
-/.pnp
-.pnp.js
-
 # Env files
 .env
 .env.*
 !.env.example
-
-# Next.js
-/.next/
-/out/
-next-env.d.ts
-
-# Testing
-/coverage
-
-# Typescript
-*.tsbuildinfo
-
-# vercel
-.vercel
 
 # ############################################################################ #
 #                                     IDE                                      #
