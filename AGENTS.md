@@ -89,8 +89,10 @@ Forgejo Actions (`.forgejo/workflows/`) uses the `rust/freebsd/amd64` and
 4.3.5, Python 3, and `devel/py-opentelemetry-proto`. It checks formatting, runs
 strict Clippy and tests, builds with the lockfile, then runs
 `python3 scripts/check_otlp.py` against the debug executable. The script pins the shared checker by Git blob and
-checks site-specific lifecycle and stdout logs. Semgrep and Trivy cover source
-and secret scanning; the security workflow receives no secrets for pull requests.
+checks site-specific lifecycle and stdout logs. The security workflow runs
+Gitleaks, Semgrep, and Trivy and uploads their SARIF reports. Both workflows run
+in parallel on pushes to every branch and through `workflow_call`; pull requests
+are opened on GitHub, not Forgejo.
 Do not substitute GitHub Actions or add credentials to untrusted pull-request jobs.
 
 Railway is the only deployment target. `.railway/railway.go` defines the service

@@ -87,7 +87,7 @@ python3 scripts/check_otlp.py
 The smoke test fetches a pinned checker from `9dev-site-lib` and sends telemetry
 to a local receiver. To run offline with a checkout containing the 0.12.0 release,
 use `python3 scripts/check_otlp.py --site-lib /path/to/9dev-site-lib`.
-Forgejo Actions runs Semgrep and Trivy security scans on FreeBSD runners.
+Forgejo Actions runs Gitleaks, Semgrep, and Trivy security scans on FreeBSD runners.
 Commit `Cargo.lock` when dependencies change.
 
 ## Deployment: Railway

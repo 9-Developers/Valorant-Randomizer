@@ -1,18 +1,14 @@
 name: Build
 
 on:
-  pull_request:
   push:
     branches:
-      - main
+      - "**"
+  workflow_call:
 
 jobs:
-  security:
-    uses: ./.forgejo/workflows/security.yml
-
   rust:
-    name: Rust quality checks and build
-    needs: security
+    name: Rust
     runs-on: rust/freebsd/amd64
     timeout-minutes: 20
     steps:
@@ -22,7 +18,7 @@ jobs:
           persist-credentials: false
           ref: ${{ forgejo.sha }}
 
-      - name: Install build and smoke-test tools
+      - name: Install build and telemetry test tools
         run: |
           pkg install -y python3 devel/py-opentelemetry-proto
           npm install --no-save --no-package-lock @tailwindcss/cli@4.3.5 tailwindcss@4.3.5
@@ -32,7 +28,7 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Clippy
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Test
         run: cargo test --locked --all-targets

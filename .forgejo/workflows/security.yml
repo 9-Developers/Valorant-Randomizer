@@ -1,9 +1,42 @@
 name: Security
 
 on:
+  push:
+    branches:
+      - "**"
   workflow_call:
 
 jobs:
+  secrets:
+    name: Secrets
+    runs-on: security/freebsd/amd64
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: https://data.forgejo.org/actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ forgejo.sha }}
+
+      - name: Scan Git history
+        run: >-
+          gitleaks
+          detect
+          --no-banner
+          --redact
+          --verbose
+          --source .
+          --report-format sarif
+          --report-path gitleaks.sarif
+
+      - name: Upload report
+        if: always()
+        uses: https://data.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4.3.1
+        with:
+          name: gitleaks
+          path: gitleaks.sarif
+
   semgrep:
     name: Semgrep
     runs-on: security/freebsd/amd64
@@ -74,6 +107,7 @@ jobs:
           ${{ forgejo.workspace }}
 
       - name: Upload report
+        if: always()
         uses: https://data.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4.3.1
         with:
           name: trivy
