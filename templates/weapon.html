@@ -2,7 +2,7 @@
   <fieldset class="randomizer-controls">
     <legend class="sr-only">Loadout randomizer</legend>
     {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
-    <h1 class="page-title">Valorant Weapons</h1>
+    <h1 class="page-title">Valorant weapons</h1>
     <div class="weapon-top">
       <section class="loadout" aria-labelledby="loadout-title">
         <h2 id="loadout-title" class="sr-only">Random loadout</h2>
@@ -19,7 +19,7 @@
           {% if results.is_empty() %}<p class="empty-state">No selected items fit your budget.</p>{% endif %}
           <p class="budget-summary">₹{{ total }} spent · ₹{{ remaining }} remaining</p>
         </div>
-        <button class="action" id="roll-weapon" type="submit" name="action" value="roll">New loadout</button>
+        <button class="action" id="roll-weapon" type="submit" name="action" value="roll" data-busy-label="Rolling…">New loadout</button>
       </section>
       <div class="weapon-settings">
         <fieldset>
@@ -79,7 +79,7 @@
             {% for item in category.items %}
             <button class="item {% if item.affordable %}affordable{% else %}unaffordable{% endif %}" id="item-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}, ₹{{ item.price }}{% if !item.affordable %}, over budget{% endif %}">
               <span class="item-image"><img src="{{ item.icon }}" alt="" width="256" height="128" loading="lazy"></span>
-              <span class="item-text"><span class="item-price">₹{{ item.price }}{% if !item.affordable %} · Over budget{% endif %}</span><span>{{ item.name }}</span></span>
+              <span class="item-text"><span class="item-price">₹{{ item.price }}{% if !item.affordable %} · Over budget{% endif %}</span><span class="item-name">{{ item.name }}</span></span>
             </button>
             {% endfor %}
           </div>

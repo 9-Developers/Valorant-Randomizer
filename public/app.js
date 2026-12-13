@@ -8,6 +8,7 @@
   let storageRestored = false;
   let requestFocus = null;
   let submittedFocus = null;
+  let pendingBusy = null;
 
   function readSetting(key) {
     try {
@@ -86,6 +87,10 @@
       ? { formId: event.target.id, elementId: active.id, ctx: null }
       : null;
     submittedFocus = requestFocus;
+    const submitter = event.submitter;
+    pendingBusy = submitter instanceof HTMLButtonElement && submitter.dataset.busyLabel
+      ? { button: submitter, label: submitter.textContent, ctx: null }
+      : null;
   }, true);
 
   document.addEventListener("htmx:before:request", (event) => {
@@ -93,6 +98,11 @@
     const { ctx } = event.detail;
     if (requestFocus) requestFocus.ctx = ctx;
     if (submittedFocus) submittedFocus.ctx = ctx;
+    // Label only requests that actually start; dropped submissions keep the original text.
+    if (pendingBusy) {
+      pendingBusy.ctx = ctx;
+      pendingBusy.button.textContent = pendingBusy.button.dataset.busyLabel;
+    }
   });
 
   function restoreFocus(event) {
@@ -121,6 +131,11 @@
   });
   document.addEventListener("htmx:finally:request", (event) => {
     if (requestFocus?.ctx === event.detail.ctx) requestFocus = null;
+    // A successful swap replaces the button; restore it after errors.
+    if (pendingBusy?.ctx === event.detail.ctx) {
+      if (pendingBusy.button.isConnected) pendingBusy.button.textContent = pendingBusy.label;
+      pendingBusy = null;
+    }
   });
   // A user navigating elsewhere while the request runs keeps their new focus.
   document.addEventListener("pointerdown", () => { requestFocus = null; });

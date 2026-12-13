@@ -14,25 +14,32 @@
   --color-ui-control: var(--ui-control);
   --color-ui-field: var(--ui-field);
   --color-ui-hover: var(--ui-hover);
-  --color-ui-selected: var(--ui-selected);
+  --color-ui-addon: var(--ui-addon);
   --color-ui-action: var(--ui-action);
   --color-ui-overlay: var(--ui-overlay);
 }
 
+/*
+ * State channels: background means hover only. Multi-select toggles show
+ * their state with a checkbox and color versus grayscale; single-choice
+ * controls mark the current option with a red bar.
+ */
 @layer theme {
   :root {
     --ui-control: var(--ctp-surface0);
     --ui-field: var(--ctp-surface0);
     --ui-hover: var(--ctp-surface1);
-    --ui-selected: var(--ctp-surface1);
+    --ui-addon: var(--ctp-surface1);
     --ui-action: var(--ctp-surface0);
     --ui-overlay: var(--ctp-surface0);
   }
 
   [data-theme="latte"] {
-    /* Keep dark text readable on hovered, selected, and elevated surfaces. */
-    --ui-hover: var(--ctp-mantle);
-    --ui-selected: var(--ctp-surface0);
+    /* Hover darkens; surface1 would drop text contrast below 4.5:1. */
+    --ui-control: var(--ctp-mantle);
+    --ui-hover: var(--ctp-surface0);
+    --ui-addon: var(--ctp-surface0);
+    --ui-action: var(--ctp-mantle);
     --ui-field: var(--ctp-base);
     --ui-overlay: var(--ctp-base);
   }
@@ -77,7 +84,8 @@
     @apply duration-120;
     @apply px-3;
     @apply py-2;
-    @apply transition-[border-color];
+    @apply touch-manipulation;
+    @apply transition-[background-color,border-color];
   }
 
   button,
@@ -173,21 +181,11 @@
     @apply border-transparent;
   }
 
-  button.agent[aria-pressed="false"] {
-    @apply bg-transparent;
-  }
-
-  button.agent[aria-pressed="false"] img {
-    @apply grayscale;
-  }
-
-  button.agent:hover {
-    @apply bg-ui-control;
-  }
-
   button.agent img {
+    @apply duration-120;
     @apply object-contain;
     @apply size-20;
+    @apply transition-[filter];
   }
 
   /* Scope to the site header so page section headers stay plain. */
@@ -247,7 +245,8 @@
   }
 
   body > header nav .active {
-    @apply bg-ui-selected;
+    @apply font-semibold;
+    @apply shadow-[inset_0_-3px_var(--ctp-red)];
   }
 
   main {
@@ -284,13 +283,17 @@
     @apply no-underline;
   }
 
+  /*
+   * Header icons: every control gets the same padding around a 20px glyph and
+   * the row has no gap, so glyph-to-glyph spacing is exactly twice the padding.
+   * The negative margin aligns the last glyph with the content edge.
+   */
   .settings {
     @apply flex;
     @apply flex-wrap;
-    @apply gap-1;
-    @apply md:gap-2;
     @apply items-center;
     @apply justify-center;
+    @apply min-[32rem]:-mr-2.5;
     @apply min-[32rem]:justify-end;
 
     grid-area: settings;
@@ -300,18 +303,26 @@
     @apply flex;
     @apply items-center;
     @apply justify-center;
+    @apply p-2.5;
     @apply rounded-lg;
+  }
+
+  .settings a svg {
+    @apply size-5;
   }
 
   @media (pointer: coarse) {
     .settings a {
-      @apply min-h-11;
-      @apply min-w-11;
+      @apply p-3;
     }
   }
 
-  .settings a:hover {
-    @apply bg-ui-control;
+  /* Header icons signal hover with color; a background would read as nav. */
+  .settings a {
+    @apply duration-120;
+    @apply hover:text-ctp-text;
+    @apply text-ctp-subtext0;
+    @apply transition-[color];
   }
 
   .skip-link {
@@ -372,6 +383,14 @@
     @apply min-w-0;
   }
 
+  .links {
+    @apply flex;
+    @apply flex-col;
+    @apply gap-3;
+    @apply items-start;
+    @apply mb-6;
+  }
+
   .links a {
     @apply gap-2;
     @apply inline-flex;
@@ -424,8 +443,8 @@
     @apply min-h-11;
   }
 
-  .action:hover {
-    @apply bg-ui-hover;
+  .action {
+    @apply hover:bg-ui-hover;
   }
 
   .htmx-request .action {
@@ -450,10 +469,6 @@
 
     font: inherit;
     text-align: inherit;
-  }
-
-  .category-toggle:hover {
-    @apply bg-ui-selected;
   }
 
   .category-toggle::before,
@@ -493,14 +508,35 @@
     @apply top-1;
   }
 
-  button.agent[aria-pressed="true"],
-  button.item[aria-pressed="true"] {
-    @apply bg-ui-selected;
+  button.agent[aria-pressed="false"] img,
+  button.item[aria-pressed="false"] .item-image {
+    @apply grayscale;
   }
 
-  button.agent[aria-pressed]:hover,
-  button.item[aria-pressed]:hover {
-    @apply bg-ui-hover;
+  button.agent[aria-pressed="false"] .agent-name,
+  button.item[aria-pressed="false"] .item-name {
+    @apply text-ctp-subtext0;
+  }
+
+  /* Background is the hover channel; touch screens skip it to avoid sticky hover. */
+  @media (hover: hover) {
+    .category-toggle:hover,
+    button.agent:hover,
+    button.item:hover {
+      @apply bg-ui-hover;
+    }
+
+    .category-toggle:hover::before,
+    button.agent:hover::after,
+    button.item:hover::after {
+      @apply border-ctp-text;
+    }
+
+    /* Preview the color a click restores. */
+    button.agent[aria-pressed="false"]:hover img,
+    button.item[aria-pressed="false"]:hover .item-image {
+      @apply grayscale-50;
+    }
   }
 
   /* Agents. */
@@ -582,9 +618,9 @@
     @apply w-full;
   }
 
-  .agent-match-card > .action:hover {
-    @apply bg-ctp-red;
-    @apply border-ctp-red;
+  .agent-match-card > .action {
+    @apply hover:bg-ctp-red;
+    @apply hover:border-ctp-red;
   }
 
   .pool-intro > h2 {
@@ -750,24 +786,13 @@
     @apply gap-2;
     @apply min-h-28;
     @apply p-2;
-    @apply shadow-[0_2px_4px_rgb(0_0_0/12%)];
     @apply w-full;
     @apply relative;
   }
 
-  button.item[aria-pressed="false"] {
-    @apply bg-transparent;
-  }
-
-  button.item:hover {
-    @apply bg-ui-hover;
-  }
-
-  button.item[aria-pressed="false"] .item-image {
-    @apply grayscale;
-  }
-
   .item-image {
+    @apply duration-120;
+    @apply transition-[filter];
     @apply flex;
     @apply flex-1;
     @apply items-center;
@@ -842,7 +867,7 @@
   }
 
   .money-setting label {
-    @apply bg-ui-selected;
+    @apply bg-ui-addon;
     @apply px-3;
     @apply py-2.5;
     @apply whitespace-nowrap;
@@ -895,8 +920,13 @@
     @apply text-sm;
   }
 
-  .segmented label:hover {
-    @apply bg-ui-hover;
+  .segmented input:not(:checked) + label {
+    @apply hover:bg-ui-hover;
+  }
+
+  .segmented input:checked + label {
+    @apply cursor-default;
+    @apply font-semibold;
   }
 
   .setting-option {
@@ -906,9 +936,7 @@
   }
 
   .setting-option:has(input:checked) {
-    @apply bg-ui-selected;
     @apply shadow-[inset_0_-3px_var(--ctp-red)];
-    @apply hover:shadow-[inset_0_-3px_var(--ctp-red)];
   }
 
   .setting-help {
@@ -1013,13 +1041,32 @@
   --nd-theme-text: var(--ctp-text);
 }
 
-.settings .nd-theme > summary {
+/* Header icons signal hover with color, matching the icon links. */
+.settings .nd-theme > summary,
+.settings .nd-theme > summary:hover {
   @apply bg-ctp-mantle;
   @apply rounded-lg;
 }
 
-.settings .nd-theme > summary:hover {
-  @apply bg-ui-control;
+/* Replace the library's fixed 44px box with the icon links' padding. */
+.settings .nd-theme > summary {
+  @apply gap-1;
+  @apply h-auto;
+  @apply p-2.5;
+  @apply w-auto;
+}
+
+@media (pointer: coarse) {
+  .settings .nd-theme > summary {
+    @apply p-3;
+  }
+}
+
+.settings .nd-theme > summary {
+  @apply duration-120;
+  @apply hover:text-ctp-text;
+  @apply text-ctp-subtext0;
+  @apply transition-[color];
 }
 
 .settings .nd-theme :is(summary, button):focus-visible {
@@ -1028,6 +1075,10 @@
 
 .settings .nd-theme svg {
   @apply size-4.5;
+}
+
+.settings .nd-theme > summary svg:first-child {
+  @apply size-5;
 }
 
 .settings .nd-theme > summary svg:last-child {
@@ -1044,10 +1095,14 @@
   @apply text-left;
 }
 
-.settings .nd-theme-panel button[aria-pressed="true"] {
-  @apply bg-ui-selected;
+/* The library's checkmark marks the selected theme; background is hover only. */
+.settings .nd-theme-panel button {
+  @apply hover:bg-ui-hover;
 }
 
-.settings .nd-theme-panel button:hover {
-  @apply bg-ui-hover;
+/* The library's bare :hover rules would stick after a tap on touch screens. */
+@media (hover: none) {
+  .settings .nd-theme-panel button:hover {
+    @apply bg-transparent;
+  }
 }

@@ -2,7 +2,7 @@
   <fieldset class="randomizer-controls">
     <legend class="sr-only">Agent randomizer</legend>
     {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
-    <h1 class="page-title">Valorant Agents</h1>
+    <h1 class="page-title">Valorant agents</h1>
     <div class="agents">
       <section class="loadout agent-match-card" aria-labelledby="agent-match-title">
         <h2 id="agent-match-title" class="sr-only">Random agent</h2>
@@ -15,7 +15,7 @@
           <p class="empty-state">Select an agent or role to get started.</p>
           {% endif %}
         </div>
-        <button class="action" id="roll-agent" type="submit" name="action" value="roll">New agent</button>
+        <button class="action" id="roll-agent" type="submit" name="action" value="roll" data-busy-label="Rolling…">New agent</button>
       </section>
       <section class="agents-select" aria-labelledby="agent-pool-title">
         <header class="pool-intro">

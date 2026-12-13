@@ -46,8 +46,8 @@ fn selected_form(ids: impl IntoIterator<Item = &'static str>, action: &str) -> S
 #[tokio::test]
 async fn page_routes_render_complete_documents_and_preserve_navigation() -> TestResult {
     for (route, heading) in [
-        ("/agent", "Valorant Agents"),
-        ("/weapon", "Valorant Weapons"),
+        ("/agent", "Valorant agents"),
+        ("/weapon", "Valorant weapons"),
         ("/about", "Contribute"),
     ] {
         let response = request("GET", route, "", false).await?;
