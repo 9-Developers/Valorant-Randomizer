@@ -9,7 +9,6 @@ use serde::Deserialize;
 use crate::{
     data::{self, AGENT_CATEGORIES, ITEM_CATEGORIES},
     randomizer::{self, ArmorSetting, LoadoutOptions, LoadoutSetting},
-    static_assets,
 };
 
 #[derive(Template)]
@@ -24,7 +23,9 @@ struct Layout<'a> {
 struct Choice {
     id: &'static str,
     name: &'static str,
-    icon: &'static str,
+    icon: data::Image,
+    /// Item kind used for loadout sizing; empty for agents.
+    kind: &'static str,
     selected: bool,
     price: u16,
     affordable: bool,
@@ -52,7 +53,7 @@ impl Group {
         }
     }
 
-    fn role_icon(&self) -> &'static str {
+    fn role_icon(&self) -> data::Image {
         role_icon(role_name(self.name))
     }
 }
@@ -62,8 +63,8 @@ fn role_name(category_name: &str) -> &str {
     category_name.trim_end_matches('s')
 }
 
-fn role_icon(role: &str) -> &'static str {
-    static_assets::url(&format!("images/roles/icons/{role}.png"))
+fn role_icon(role: &str) -> data::Image {
+    data::Image::new(&format!("images/roles/icons/{role}"))
 }
 
 struct Setting {
@@ -79,9 +80,9 @@ struct AgentView {
     selected: Vec<String>,
     has_agent: bool,
     result_name: &'static str,
-    result_portrait: &'static str,
+    result_portrait: Option<data::Image>,
     result_role: &'static str,
-    result_role_icon: &'static str,
+    result_role_icon: Option<data::Image>,
     categories: Vec<Group>,
 }
 
@@ -216,6 +217,7 @@ fn agent_view(selected_ids: Vec<String>) -> AgentView {
                     id: agent.id,
                     name: agent.name,
                     icon: agent.icon(),
+                    kind: "",
                     selected: selected(&selected_ids, agent.id),
                     price: 0,
                     affordable: true,
@@ -233,13 +235,9 @@ fn agent_view(selected_ids: Vec<String>) -> AgentView {
         selected: selected_ids,
         has_agent: result.is_some(),
         result_name: result.map_or("No Agents Selected", |agent| agent.name),
-        result_portrait: result.map_or("", data::Agent::portrait),
+        result_portrait: result.map(data::Agent::portrait),
         result_role,
-        result_role_icon: if result_role.is_empty() {
-            ""
-        } else {
-            role_icon(result_role)
-        },
+        result_role_icon: (!result_role.is_empty()).then(|| role_icon(result_role)),
         categories,
     }
 }
@@ -279,11 +277,8 @@ fn item_choice(item: &data::Item, selected: bool, money: u16) -> Choice {
     Choice {
         id: item.id,
         name: item.name,
-        icon: if item.kind == data::ItemKind::Primary {
-            item.portrait()
-        } else {
-            item.icon()
-        },
+        icon: item.image(),
+        kind: item.kind.as_str(),
         selected,
         price: item.price,
         affordable: item.price <= money,

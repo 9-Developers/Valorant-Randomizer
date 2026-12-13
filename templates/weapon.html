@@ -9,9 +9,9 @@
         <div class="result" aria-live="polite" aria-atomic="true">
           <div class="loadout-items">
             {% for item in results %}
-            <div class="loadout-item">
+            <div class="loadout-item loadout-item-{{ item.kind }}">
               <h3 class="result-name">{{ item.name }}</h3>
-              <img src="{{ item.icon }}" alt="{{ item.name }}" width="256" height="160">
+              <img src="{{ item.icon.src }}"{% if let Some(src_2x) = item.icon.src_2x %} srcset="{{ src_2x }} 2x"{% endif %} width="{{ item.icon.width }}" height="{{ item.icon.height }}" alt="{{ item.name }}">
               <span class="item-price">₹{{ item.price }}</span>
             </div>
             {% endfor %}
@@ -78,7 +78,7 @@
           <div class="item-grid">
             {% for item in category.items %}
             <button class="item {% if item.affordable %}affordable{% else %}unaffordable{% endif %}" id="item-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}, ₹{{ item.price }}{% if !item.affordable %}, over budget{% endif %}">
-              <span class="item-image"><img src="{{ item.icon }}" alt="" width="256" height="128" loading="lazy"></span>
+              <span class="item-image"><img src="{{ item.icon.src }}"{% if let Some(src_2x) = item.icon.src_2x %} srcset="{{ src_2x }} 2x"{% endif %} width="{{ item.icon.width }}" height="{{ item.icon.height }}" alt="" loading="lazy"></span>
               <span class="item-text"><span class="item-price">₹{{ item.price }}{% if !item.affordable %} · Over budget{% endif %}</span><span class="item-name">{{ item.name }}</span></span>
             </button>
             {% endfor %}

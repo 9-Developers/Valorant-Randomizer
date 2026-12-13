@@ -159,7 +159,7 @@ async fn agent_posts_accept_repeated_ids_and_normalize_unknown_or_duplicate_valu
     assert_eq!(selected_ids(&toggled), ["omen"]);
     assert!(toggled.contains(">Omen</h3>"));
     assert!(toggled.contains("images/roles/icons/Controller."));
-    assert!(toggled.contains("height=\"24\">Controller</p>"));
+    assert!(toggled.contains("height=\"24\" alt=\"\">Controller</p>"));
 
     for form in ["action=roll", "selected=unknown&action=toggle:unknown"] {
         let empty = html(request("POST", "/agent", form, true).await?).await?;
@@ -228,6 +228,56 @@ async fn weapon_posts_preserve_multiple_selections_and_the_combined_budget() -> 
     .await?;
     assert_eq!(selected_ids(&toggled), ["sheriff"]);
     assert!(toggled.contains("No selected items fit your budget."));
+    Ok(())
+}
+
+#[test]
+fn every_catalog_image_has_a_size_and_a_double_density_variant() -> TestResult {
+    let agents = data::agents().flat_map(|agent| [agent.icon(), agent.portrait()]);
+    let items = data::ITEM_CATEGORIES
+        .iter()
+        .flat_map(|group| group.items)
+        .map(data::Item::image);
+    let roles = ["Controller", "Duelist", "Initiator", "Sentinel"]
+        .map(|role| data::Image::new(&format!("images/roles/icons/{role}")));
+    for image in agents.chain(items).chain(roles) {
+        assert_ne!(image.src, "/static/missing");
+        assert!(image.width > 0 && image.height > 0, "{}", image.src);
+        let src_2x = image
+            .src_2x
+            .ok_or_else(|| format!("{} has no @2x", image.src))?;
+        assert!(src_2x.contains("%402x."), "{src_2x}");
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn loadout_results_size_sidearms_and_armor_below_primaries() -> TestResult {
+    let form = "selected=sheriff&selected=vandal&selected=regen-shield&armor=armor&loadout=both&money=9000&action=roll";
+    let body = html(request("POST", "/weapon", form, true).await?).await?;
+    let loadout = body
+        .split("class=\"item-pool\"")
+        .next()
+        .ok_or("missing loadout")?;
+    for (id, kind, folder) in [
+        ("sheriff", "sidearm", "sidearms/icons/"),
+        ("vandal", "primary", "primaries/portraits/"),
+        ("regen-shield", "armor", "armors/icons/"),
+    ] {
+        let item = data::ITEM_CATEGORIES
+            .iter()
+            .flat_map(|group| group.items)
+            .find(|item| item.id == id)
+            .ok_or("missing catalog item")?;
+        let image = item.image();
+        let src_2x = image.src_2x.ok_or("missing @2x variant")?;
+        assert!(image.src.contains(folder), "{}", image.src);
+        assert!(loadout.contains(&format!("class=\"loadout-item loadout-item-{kind}\"")));
+        assert!(loadout.contains(&format!(
+            "src=\"{}\" srcset=\"{src_2x} 2x\" width=\"{}\" height=\"{}\"",
+            image.src, image.width, image.height
+        )));
+    }
     Ok(())
 }
 
@@ -351,7 +401,7 @@ async fn fingerprinted_assets_are_immutable_and_stale_paths_fail() -> TestResult
         ("app.js", "javascript"),
         ("tooltips.js", "javascript"),
         ("images/agents/portraits/Jett.png", "image/png"),
-        ("images/armors/portraits/Heavy Armor.png", "image/png"),
+        ("images/armors/icons/Heavy Armor.png", "image/png"),
     ] {
         let uri = static_assets::url(source);
         let response = request("GET", uri, "", false).await?;
@@ -463,7 +513,7 @@ async fn stable_browser_assets_revalidate() -> TestResult {
 
 #[tokio::test]
 async fn encoded_asset_paths_are_matched_once() -> TestResult {
-    let url = static_assets::url("images/armors/portraits/Heavy Armor.png");
+    let url = static_assets::url("images/armors/icons/Heavy Armor.png");
     assert!(url.contains("Heavy%20Armor."));
     let head = request("HEAD", &format!("{url}?download=1"), "", false).await?;
     assert_eq!(head.status(), StatusCode::OK);

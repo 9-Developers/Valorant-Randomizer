@@ -7,11 +7,11 @@ pub struct Agent {
 }
 
 impl Agent {
-    pub fn icon(&self) -> &'static str {
+    pub fn icon(&self) -> Image {
         image_path("agents", "icons", self.name)
     }
 
-    pub fn portrait(&self) -> &'static str {
+    pub fn portrait(&self) -> Image {
         image_path("agents", "portraits", self.name)
     }
 }
@@ -24,6 +24,14 @@ pub enum ItemKind {
 }
 
 impl ItemKind {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Armor => "armor",
+            Self::Primary => "primary",
+            Self::Sidearm => "sidearm",
+        }
+    }
+
     const fn image_folder(self) -> &'static str {
         match self {
             Self::Armor => "armors",
@@ -42,17 +50,42 @@ pub struct Item {
 }
 
 impl Item {
-    pub fn icon(&self) -> &'static str {
-        image_path(self.kind.image_folder(), "icons", self.name)
-    }
-
-    pub fn portrait(&self) -> &'static str {
-        image_path(self.kind.image_folder(), "portraits", self.name)
+    /// Primaries use wide portraits; sidearms and armor use compact icons.
+    pub fn image(&self) -> Image {
+        let size = if self.kind == ItemKind::Primary {
+            "portraits"
+        } else {
+            "icons"
+        };
+        image_path(self.kind.image_folder(), size, self.name)
     }
 }
 
-fn image_path(folder: &str, size: &str, name: &str) -> &'static str {
-    crate::static_assets::url(&format!("images/{folder}/{size}/{name}.png"))
+/// A catalog image, its intrinsic 1x size, and its optional double-density variant.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Image {
+    pub src: &'static str,
+    pub src_2x: Option<&'static str>,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl Image {
+    /// Resolves `{base}.png` and the optional `{base}@2x.png` under `public/`.
+    pub fn new(base: &str) -> Self {
+        let source = format!("{base}.png");
+        let (width, height) = crate::static_assets::png_size(&source).unwrap_or_default();
+        Self {
+            src: crate::static_assets::url(&source),
+            src_2x: crate::static_assets::find(&format!("{base}@2x.png")),
+            width,
+            height,
+        }
+    }
+}
+
+fn image_path(folder: &str, size: &str, name: &str) -> Image {
+    Image::new(&format!("images/{folder}/{size}/{name}"))
 }
 
 #[derive(Clone, Copy, Debug)]

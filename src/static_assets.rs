@@ -14,9 +14,25 @@ pub fn routes() -> axum::Router {
 
 /// Prefer immutable URLs when a source also has a stable alias.
 pub fn url(source: &str) -> &'static str {
-    CATALOG
-        .by_source(source)
-        .map_or("/static/missing", |entry| entry.url)
+    find(source).unwrap_or("/static/missing")
+}
+
+/// Returns the URL of an optional asset, such as a high-density image variant.
+pub fn find(source: &str) -> Option<&'static str> {
+    CATALOG.by_source(source).map(|entry| entry.url)
+}
+
+/// Reads the pixel dimensions from an embedded PNG's `IHDR` chunk.
+pub fn png_size(source: &str) -> Option<(u32, u32)> {
+    const SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
+    let bytes = PUBLIC.get_file(source)?.contents();
+    if bytes.get(..8)? != SIGNATURE || bytes.get(12..16)? != b"IHDR" {
+        return None;
+    }
+    let dimension = |range: std::ops::Range<usize>| {
+        Some(u32::from_be_bytes(bytes.get(range)?.try_into().ok()?))
+    };
+    Some((dimension(16..20)?, dimension(20..24)?))
 }
 
 #[cfg(test)]
@@ -35,6 +51,31 @@ mod tests {
         for child in dir.dirs() {
             paths(child, output);
         }
+    }
+
+    #[test]
+    fn double_density_images_are_twice_their_base_size() -> Result<(), Box<dyn std::error::Error>> {
+        let mut embedded = BTreeSet::new();
+        paths(&PUBLIC, &mut embedded);
+        let variants: Vec<_> = embedded
+            .iter()
+            .filter_map(|path| Some((path, path.strip_suffix("@2x.png")?)))
+            .collect();
+        assert_ne!(variants, []);
+        for (path_2x, base) in variants {
+            let (width, height) = png_size(&format!("{base}.png")).ok_or("missing 1x image")?;
+            let (width_2x, height_2x) = png_size(path_2x).ok_or("unreadable @2x image")?;
+            assert_eq!(width_2x, width * 2, "{path_2x}");
+            // Resizing to an exact width can round the height by one pixel.
+            assert!(height_2x.abs_diff(height * 2) <= 1, "{path_2x}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn png_size_rejects_non_png_files() {
+        assert_eq!(png_size("app.js"), None);
+        assert_eq!(png_size("images/does-not-exist.png"), None);
     }
 
     #[test]

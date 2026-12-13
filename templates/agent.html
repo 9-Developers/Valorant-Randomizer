@@ -8,9 +8,9 @@
         <h2 id="agent-match-title" class="sr-only">Random agent</h2>
         <div class="result" aria-live="polite" aria-atomic="true">
           <h3{% if has_agent %} class="result-name"{% endif %}>{{ result_name }}</h3>
-          {% if has_agent %}
-          <p class="result-role"><img class="role-icon" src="{{ result_role_icon }}" alt="" width="24" height="24">{{ result_role }}</p>
-          <img class="agent-portrait" src="{{ result_portrait }}" alt="" width="256" height="233" fetchpriority="high">
+          {% if let Some(portrait) = result_portrait %}
+          <p class="result-role">{% if let Some(role_icon) = result_role_icon %}<img class="role-icon" src="{{ role_icon.src }}"{% if let Some(src_2x) = role_icon.src_2x %} srcset="{{ src_2x }} 2x"{% endif %} width="{{ role_icon.width }}" height="{{ role_icon.height }}" alt="">{% endif %}{{ result_role }}</p>
+          <img class="agent-portrait" src="{{ portrait.src }}"{% if let Some(src_2x) = portrait.src_2x %} srcset="{{ src_2x }} 2x"{% endif %} width="{{ portrait.width }}" height="{{ portrait.height }}" alt="" fetchpriority="high">
           {% else %}
           <p class="empty-state">Select an agent or role to get started.</p>
           {% endif %}
@@ -24,11 +24,12 @@
         </header>
         {% for category in categories %}
         <section class="agent-group">
-          <h3><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}"><img class="role-icon" src="{{ category.role_icon() }}" alt="" width="24" height="24"><span class="category-name">{{ category.name }}</span><span class="category-count">· {{ category.selected_count() }}/{{ category.items.len() }}<span class="sr-only"> selected</span></span></button></h3>
+          {% let role_icon = category.role_icon() %}
+          <h3><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}"><img class="role-icon" src="{{ role_icon.src }}"{% if let Some(src_2x) = role_icon.src_2x %} srcset="{{ src_2x }} 2x"{% endif %} width="{{ role_icon.width }}" height="{{ role_icon.height }}" alt=""><span class="category-name">{{ category.name }}</span><span class="category-count">· {{ category.selected_count() }}/{{ category.items.len() }}<span class="sr-only"> selected</span></span></button></h3>
           <div class="agent-category">
             {% for item in category.items %}
             <button class="agent" id="agent-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}">
-              <img src="{{ item.icon }}" alt="" width="80" height="80" loading="lazy">
+              <img src="{{ item.icon.src }}"{% if let Some(src_2x) = item.icon.src_2x %} srcset="{{ src_2x }} 2x"{% endif %} width="{{ item.icon.width }}" height="{{ item.icon.height }}" alt="" loading="lazy">
               <span class="agent-name">{{ item.name }}</span>
             </button>
             {% endfor %}

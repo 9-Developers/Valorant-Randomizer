@@ -184,11 +184,15 @@
     @apply border-transparent;
   }
 
+  /* Stay square when a narrow grid column is less than 80px wide. */
   button.agent img {
+    @apply aspect-square;
     @apply duration-120;
+    @apply h-auto;
+    @apply max-w-20;
     @apply object-contain;
-    @apply size-20;
     @apply transition-[filter];
+    @apply w-full;
   }
 
   /* Scope to the site header so page section headers stay plain. */
@@ -657,7 +661,6 @@
   }
 
   .agent-portrait {
-    @apply aspect-[256/233];
     @apply h-auto;
     @apply max-w-72;
     @apply mx-auto;
@@ -713,6 +716,16 @@
     @apply max-w-64;
     @apply object-contain;
     @apply w-full;
+  }
+
+  /* Primaries get the wide slot; pistols and armor stay at their icon size. */
+  .loadout-item-primary {
+    @apply grow-2;
+  }
+
+  .loadout-item-sidearm img,
+  .loadout-item-armor img {
+    @apply max-w-32;
   }
 
   .loadout-item-image {
