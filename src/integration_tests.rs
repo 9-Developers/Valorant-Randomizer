@@ -158,11 +158,14 @@ async fn agent_posts_accept_repeated_ids_and_normalize_unknown_or_duplicate_valu
     .await?;
     assert_eq!(selected_ids(&toggled), ["omen"]);
     assert!(toggled.contains(">Omen</h3>"));
+    assert!(toggled.contains("images/roles/icons/Controller."));
+    assert!(toggled.contains("height=\"24\">Controller</p>"));
 
     for form in ["action=roll", "selected=unknown&action=toggle:unknown"] {
         let empty = html(request("POST", "/agent", form, true).await?).await?;
         assert_eq!(selected_ids(&empty), Vec::<&str>::new());
         assert!(empty.contains(">No Agents Selected</h3>"));
+        assert!(!empty.contains("class=\"result-role\""));
     }
     Ok(())
 }

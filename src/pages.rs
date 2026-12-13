@@ -53,11 +53,17 @@ impl Group {
     }
 
     fn role_icon(&self) -> &'static str {
-        static_assets::url(&format!(
-            "images/roles/icons/{}.png",
-            self.name.trim_end_matches('s')
-        ))
+        role_icon(role_name(self.name))
     }
+}
+
+/// Converts a plural agent category name, such as `Duelists`, into its role name.
+fn role_name(category_name: &str) -> &str {
+    category_name.trim_end_matches('s')
+}
+
+fn role_icon(role: &str) -> &'static str {
+    static_assets::url(&format!("images/roles/icons/{role}.png"))
 }
 
 struct Setting {
@@ -74,6 +80,8 @@ struct AgentView {
     has_agent: bool,
     result_name: &'static str,
     result_portrait: &'static str,
+    result_role: &'static str,
+    result_role_icon: &'static str,
     categories: Vec<Group>,
 }
 
@@ -191,6 +199,13 @@ fn normalize_selection(ids: &mut Vec<String>, allowed: impl Iterator<Item = &'st
 
 fn agent_view(selected_ids: Vec<String>) -> AgentView {
     let result = randomizer::random_agent(&selected_ids);
+    let result_role = result
+        .and_then(|agent| {
+            AGENT_CATEGORIES
+                .iter()
+                .find(|group| group.items.iter().any(|item| item.id == agent.id))
+        })
+        .map_or("", |group| role_name(group.name));
     let categories = AGENT_CATEGORIES
         .iter()
         .map(|group| {
@@ -219,6 +234,12 @@ fn agent_view(selected_ids: Vec<String>) -> AgentView {
         has_agent: result.is_some(),
         result_name: result.map_or("No Agents Selected", |agent| agent.name),
         result_portrait: result.map_or("", data::Agent::portrait),
+        result_role,
+        result_role_icon: if result_role.is_empty() {
+            ""
+        } else {
+            role_icon(result_role)
+        },
         categories,
     }
 }

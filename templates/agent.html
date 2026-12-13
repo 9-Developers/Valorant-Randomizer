@@ -3,25 +3,28 @@
     <legend class="sr-only">Agent randomizer</legend>
     {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
     <h1 class="page-title">Valorant Agents</h1>
-    <p class="info">Get a random agent from the list below.<br>All agents are selected by default. Click a heading to toggle its category, or an individual agent to toggle them.</p>
-    <hr>
     <div class="agents">
-      <section class="loadout" aria-label="Random agent">
-        <h2>Random agent</h2>
+      <section class="loadout agent-match-card" aria-labelledby="agent-match-title">
+        <h2 id="agent-match-title" class="sr-only">Random agent</h2>
         <div class="result" aria-live="polite" aria-atomic="true">
           <h3{% if has_agent %} class="result-name"{% endif %}>{{ result_name }}</h3>
           {% if has_agent %}
-          <img class="agent-portrait" src="{{ result_portrait }}" alt="{{ result_name }} portrait" width="256" height="233">
+          <p class="result-role"><img class="role-icon" src="{{ result_role_icon }}" alt="" width="24" height="24">{{ result_role }}</p>
+          <img class="agent-portrait" src="{{ result_portrait }}" alt="" width="256" height="233" fetchpriority="high">
           {% else %}
-          <p class="empty-state">Select an agent or category to get started.</p>
+          <p class="empty-state">Select an agent or role to get started.</p>
           {% endif %}
         </div>
         <button class="action" id="roll-agent" type="submit" name="action" value="roll">New agent</button>
       </section>
-      <div class="agents-select">
+      <section class="agents-select" aria-labelledby="agent-pool-title">
+        <header class="pool-intro">
+          <h2 id="agent-pool-title">Agent pool</h2>
+          <p>All agents are selected by default. Toggle a role or an individual agent to set your pool.</p>
+        </header>
         {% for category in categories %}
         <section class="agent-group">
-          <h2><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}"><img class="role-icon" src="{{ category.role_icon() }}" alt="" width="24" height="24"><span class="category-name">{{ category.name }}</span><span class="category-count">· {{ category.selected_count() }}/{{ category.items.len() }}<span class="sr-only"> selected</span></span></button></h2>
+          <h3><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}"><img class="role-icon" src="{{ category.role_icon() }}" alt="" width="24" height="24"><span class="category-name">{{ category.name }}</span><span class="category-count">· {{ category.selected_count() }}/{{ category.items.len() }}<span class="sr-only"> selected</span></span></button></h3>
           <div class="agent-category">
             {% for item in category.items %}
             <button class="agent" id="agent-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}">
@@ -32,7 +35,7 @@
           </div>
         </section>
         {% endfor %}
-      </div>
+      </section>
     </div>
   </fieldset>
 </form>
