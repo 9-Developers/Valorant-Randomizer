@@ -190,7 +190,8 @@
     @apply size-20;
   }
 
-  header {
+  /* Scope to the site header so page section headers stay plain. */
+  body > header {
     @apply bg-ctp-mantle;
     @apply mb-6;
     @apply md:mb-8;
@@ -215,15 +216,15 @@
     grid-template-areas: "title" "navigation" "settings";
   }
 
-  header a {
+  body > header a {
     @apply text-center;
   }
 
-  header h1 {
+  body > header h1 {
     @apply mb-0;
   }
 
-  header nav {
+  body > header nav {
     @apply flex;
     @apply flex-wrap;
     @apply gap-1;
@@ -233,7 +234,7 @@
     grid-area: navigation;
   }
 
-  header nav a {
+  body > header nav a {
     @apply hover:bg-ui-hover;
     @apply flex;
     @apply md:flex-1;
@@ -245,7 +246,7 @@
     @apply rounded-md;
   }
 
-  header nav .active {
+  body > header nav .active {
     @apply bg-ui-selected;
   }
 
@@ -543,14 +544,57 @@
     @apply items-start;
   }
 
-  .agents > .loadout {
-    @apply items-center;
+  .agent-match-card {
+    @apply bg-ctp-mantle;
+    @apply border;
+    @apply border-ctp-red;
+    @apply p-4;
+    @apply sm:p-6;
+    @apply rounded-lg;
     @apply text-center;
+
+    /* Size the agent name to the card, not the viewport. */
+    container-type: inline-size;
   }
 
-  .agents .loadout > .action {
-    @apply max-w-80;
+  .agent-match-card .result-name {
+    @apply leading-none;
+    @apply mb-2;
+    @apply text-[clamp(2rem,15cqi,4rem)];
+    @apply text-balance;
+    @apply wrap-break-word;
+  }
+
+  .result-role {
+    @apply font-semibold;
+    @apply gap-2;
+    @apply inline-flex;
+    @apply items-center;
+    @apply text-ctp-subtext0;
+  }
+
+  .agent-match-card > .action {
+    @apply bg-ctp-text;
+    @apply border-ctp-text;
+    @apply font-bold;
+    @apply text-ctp-base;
+    @apply transition-[background-color,border-color];
     @apply w-full;
+  }
+
+  .agent-match-card > .action:hover {
+    @apply bg-ctp-red;
+    @apply border-ctp-red;
+  }
+
+  .pool-intro > h2 {
+    @apply mb-1;
+  }
+
+  .pool-intro > p {
+    @apply mb-0;
+    @apply text-ctp-subtext0;
+    @apply text-sm;
   }
 
   .agents-select {
@@ -576,8 +620,7 @@
   .agent-portrait {
     @apply aspect-[256/233];
     @apply h-auto;
-    @apply max-w-64;
-    @apply md:max-w-80;
+    @apply max-w-72;
     @apply mx-auto;
     @apply object-contain;
     @apply w-full;
@@ -646,6 +689,13 @@
     @apply tabular-nums;
     @apply text-ctp-subtext0;
     @apply text-sm;
+  }
+
+  .item-pool {
+    @apply flex;
+    @apply flex-col;
+    @apply gap-5;
+    @apply mt-10;
   }
 
   .loadout-select {

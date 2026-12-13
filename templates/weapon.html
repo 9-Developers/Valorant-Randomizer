@@ -3,11 +3,9 @@
     <legend class="sr-only">Loadout randomizer</legend>
     {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
     <h1 class="page-title">Valorant Weapons</h1>
-    <p class="info">Get a random weapon or loadout from the list below.<br>All items are selected by default. Click a heading to toggle its category, or an individual item to toggle it.</p>
-    <hr>
     <div class="weapon-top">
-      <section class="loadout" aria-label="Random loadout">
-        <h2>Random loadout</h2>
+      <section class="loadout" aria-labelledby="loadout-title">
+        <h2 id="loadout-title" class="sr-only">Random loadout</h2>
         <div class="result" aria-live="polite" aria-atomic="true">
           <div class="loadout-items">
             {% for item in results %}
@@ -68,21 +66,26 @@
         <noscript><p>Use “New loadout” to apply your settings.</p></noscript>
       </div>
     </div>
-    <hr>
-    <div class="loadout-select">
-      {% for category in categories %}
-      <section class="item-group" data-category="{{ category.id }}">
-        <h2><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}">{{ category.name }}</button></h2>
-        <div class="item-grid">
-          {% for item in category.items %}
-          <button class="item {% if item.affordable %}affordable{% else %}unaffordable{% endif %}" id="item-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}, ₹{{ item.price }}{% if !item.affordable %}, over budget{% endif %}">
-            <span class="item-image"><img src="{{ item.icon }}" alt="" width="256" height="128" loading="lazy"></span>
-            <span class="item-text"><span class="item-price">₹{{ item.price }}{% if !item.affordable %} · Over budget{% endif %}</span><span>{{ item.name }}</span></span>
-          </button>
-          {% endfor %}
-        </div>
-      </section>
-      {% endfor %}
-    </div>
+    <section class="item-pool" aria-labelledby="item-pool-title">
+      <header class="pool-intro">
+        <h2 id="item-pool-title">Item pool</h2>
+        <p>All items are selected by default. Toggle a category or an individual item to set your pool.</p>
+      </header>
+      <div class="loadout-select">
+        {% for category in categories %}
+        <section class="item-group" data-category="{{ category.id }}">
+          <h3><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}">{{ category.name }}</button></h3>
+          <div class="item-grid">
+            {% for item in category.items %}
+            <button class="item {% if item.affordable %}affordable{% else %}unaffordable{% endif %}" id="item-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}, ₹{{ item.price }}{% if !item.affordable %}, over budget{% endif %}">
+              <span class="item-image"><img src="{{ item.icon }}" alt="" width="256" height="128" loading="lazy"></span>
+              <span class="item-text"><span class="item-price">₹{{ item.price }}{% if !item.affordable %} · Over budget{% endif %}</span><span>{{ item.name }}</span></span>
+            </button>
+            {% endfor %}
+          </div>
+        </section>
+        {% endfor %}
+      </div>
+    </section>
   </fieldset>
 </form>
