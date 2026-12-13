@@ -17,12 +17,14 @@
   --color-ui-addon: var(--ui-addon);
   --color-ui-action: var(--ui-action);
   --color-ui-overlay: var(--ui-overlay);
+  --color-focus: var(--focus);
 }
 
 /*
  * State channels: background means hover only. Multi-select toggles show
  * their state with a checkbox and color versus grayscale; single-choice
- * controls mark the current option with a red bar.
+ * controls mark the current option with a red bar. Keyboard focus uses a
+ * blue outline, which no other state uses.
  */
 @layer theme {
   :root {
@@ -32,6 +34,7 @@
     --ui-addon: var(--ctp-surface1);
     --ui-action: var(--ctp-surface0);
     --ui-overlay: var(--ctp-surface0);
+    --focus: var(--ctp-blue);
   }
 
   [data-theme="latte"] {
@@ -62,8 +65,8 @@
 
   :focus-visible {
     @apply outline-2;
-    @apply outline-ctp-red;
-    @apply outline-offset-3;
+    @apply outline-focus;
+    @apply outline-offset-2;
     @apply outline-solid;
   }
 
@@ -886,7 +889,7 @@
   }
 
   .money-setting input:focus-visible {
-    @apply -outline-offset-3;
+    @apply -outline-offset-2;
   }
 
   .segmented {
@@ -929,6 +932,13 @@
     @apply font-semibold;
   }
 
+  .segmented input:focus-visible + label {
+    @apply -outline-offset-2;
+    @apply outline-2;
+    @apply outline-focus;
+    @apply outline-solid;
+  }
+
   .setting-option {
     @apply flex;
     @apply min-w-0;
@@ -952,7 +962,7 @@
   }
 
   .setting-help:focus-visible {
-    @apply -outline-offset-3;
+    @apply -outline-offset-2;
   }
 
   .setting-help svg {
@@ -1070,7 +1080,7 @@
 }
 
 .settings .nd-theme :is(summary, button):focus-visible {
-  @apply outline-ctp-red;
+  @apply outline-focus;
 }
 
 .settings .nd-theme svg {
