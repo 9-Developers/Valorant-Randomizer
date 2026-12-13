@@ -4,7 +4,7 @@
     {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
     <h1 class="page-title">Valorant agents</h1>
     <div class="agents">
-      <section class="loadout agent-match-card" aria-labelledby="agent-match-title">
+      <section class="loadout result-card agent-match-card" aria-labelledby="agent-match-title">
         <h2 id="agent-match-title" class="sr-only">Random agent</h2>
         <div class="result" aria-live="polite" aria-atomic="true">
           <h3{% if has_agent %} class="result-name"{% endif %}>{{ result_name }}</h3>

@@ -4,7 +4,7 @@
     {% for id in selected %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
     <h1 class="page-title">Valorant weapons</h1>
     <div class="weapon-top">
-      <section class="loadout" aria-labelledby="loadout-title">
+      <section class="loadout result-card loadout-card" aria-labelledby="loadout-title">
         <h2 id="loadout-title" class="sr-only">Random loadout</h2>
         <div class="result" aria-live="polite" aria-atomic="true">
           <div class="loadout-items">
@@ -33,10 +33,10 @@
           <legend>Armor</legend>
           <div class="segmented">
             {% for option in armor_options %}
-            <div class="setting-option" data-tooltip="armor-{{ option.value }}-description">
+            <div class="setting-option">
               <input id="armor-{{ option.value }}" type="radio" aria-describedby="armor-{{ option.value }}-description" name="armor" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
               <label for="armor-{{ option.value }}">{{ option.label }}</label>
-              <button id="armor-{{ option.value }}-help" class="setting-help" type="button" aria-label="About {{ option.label }}" aria-describedby="armor-{{ option.value }}-description">
+              <button id="armor-{{ option.value }}-help" class="setting-help" type="button" data-tooltip="armor-{{ option.value }}-description" aria-label="About {{ option.label }}" aria-describedby="armor-{{ option.value }}-description">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg>
               </button>
             </div>
@@ -50,10 +50,10 @@
           <legend>Loadout</legend>
           <div class="segmented">
             {% for option in loadout_options %}
-            <div class="setting-option" data-tooltip="loadout-{{ option.value }}-description">
+            <div class="setting-option">
               <input id="loadout-{{ option.value }}" type="radio" aria-describedby="loadout-{{ option.value }}-description" name="loadout" value="{{ option.value }}"{% if option.selected %} checked{% endif %}>
               <label for="loadout-{{ option.value }}">{{ option.label }}</label>
-              <button id="loadout-{{ option.value }}-help" class="setting-help" type="button" aria-label="About {{ option.label }}" aria-describedby="loadout-{{ option.value }}-description">
+              <button id="loadout-{{ option.value }}-help" class="setting-help" type="button" data-tooltip="loadout-{{ option.value }}-description" aria-label="About {{ option.label }}" aria-describedby="loadout-{{ option.value }}-description">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg>
               </button>
             </div>
@@ -74,12 +74,12 @@
       <div class="loadout-select">
         {% for category in categories %}
         <section class="item-group" data-category="{{ category.id }}">
-          <h3><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}">{{ category.name }}</button></h3>
+          <h3><button class="category-toggle" id="category-{{ category.id }}" type="submit" name="action" value="category:{{ category.id }}" aria-pressed="{{ category.pressed() }}"><span class="category-name">{{ category.name }}</span><span class="category-count">· {{ category.selected_count() }}/{{ category.items.len() }}<span class="sr-only"> selected</span></span></button></h3>
           <div class="item-grid">
             {% for item in category.items %}
             <button class="item {% if item.affordable %}affordable{% else %}unaffordable{% endif %}" id="item-{{ item.id }}" type="submit" name="action" value="toggle:{{ item.id }}" aria-pressed="{{ item.selected }}" aria-label="{{ item.name }}, ₹{{ item.price }}{% if !item.affordable %}, over budget{% endif %}">
               <span class="item-image"><img src="{{ item.icon.src }}"{% if let Some(src_2x) = item.icon.src_2x %} srcset="{{ src_2x }} 2x"{% endif %} width="{{ item.icon.width }}" height="{{ item.icon.height }}" alt="" loading="lazy"></span>
-              <span class="item-text"><span class="item-price">₹{{ item.price }}{% if !item.affordable %} · Over budget{% endif %}</span><span class="item-name">{{ item.name }}</span></span>
+              <span class="item-text"><span class="item-price">₹{{ item.price }}</span><span class="item-name">{{ item.name }}</span></span>
             </button>
             {% endfor %}
           </div>

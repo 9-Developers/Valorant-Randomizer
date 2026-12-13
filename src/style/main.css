@@ -23,7 +23,8 @@
 /*
  * State channels: background means hover only. Multi-select toggles show
  * their state with a checkbox and color versus grayscale; single-choice
- * controls mark the current option with a red bar. Keyboard focus uses a
+ * controls mark the current option with an inverted text-color fill. The
+ * site nav marks the current page with a red bar. Keyboard focus uses a
  * blue outline, which no other state uses.
  */
 @layer theme {
@@ -563,7 +564,7 @@
     @apply underline-offset-4;
   }
 
-  .agent-group .category-count {
+  .category-count {
     @apply font-normal;
     @apply text-ctp-subtext0;
     @apply text-sm;
@@ -577,6 +578,15 @@
     @apply size-6;
   }
 
+  /*
+   * Role and armor icons are white on transparent PNGs; darken them in Latte.
+   * The opacity softens pure black toward the text color.
+   */
+  [data-theme="latte"]
+    :is(.loadout-item-armor img, .item-group[data-category="armor"] img, .item-group[data-category="armors"] img, .role-icon) {
+    filter: brightness(0) opacity(0.75);
+  }
+
   .agents {
     @apply min-[70rem]:gap-12;
     @apply md:gap-6;
@@ -587,7 +597,8 @@
     @apply items-start;
   }
 
-  .agent-match-card {
+  /* Result cards hold the random agent or loadout and its roll button. */
+  .result-card {
     @apply bg-ctp-mantle;
     @apply border;
     @apply border-ctp-red;
@@ -596,7 +607,7 @@
     @apply rounded-lg;
     @apply text-center;
 
-    /* Size the agent name to the card, not the viewport. */
+    /* Size result names to the card, not the viewport. */
     container-type: inline-size;
   }
 
@@ -616,7 +627,7 @@
     @apply text-ctp-subtext0;
   }
 
-  .agent-match-card > .action {
+  .result-card > .action {
     @apply bg-ctp-text;
     @apply border-ctp-text;
     @apply font-bold;
@@ -625,7 +636,7 @@
     @apply w-full;
   }
 
-  .agent-match-card > .action {
+  .result-card > .action {
     @apply hover:bg-ctp-red;
     @apply hover:border-ctp-red;
   }
@@ -686,29 +697,35 @@
     @apply min-w-0;
   }
 
+  /*
+   * Each item spans three subgrid rows (name, image, price) so images and
+   * prices line up even when a long name such as "Light Armor" wraps.
+   * Dense packing lets armor fill the gap beside a sidearm when the wide
+   * primary wraps on narrow screens.
+   */
   .loadout-items {
-    @apply flex;
-    @apply flex-wrap;
-    @apply gap-3;
-    @apply min-[32rem]:gap-5;
-    @apply items-stretch;
-    @apply min-h-40;
+    @apply gap-x-3;
+    @apply gap-y-4;
+    @apply grid;
+    @apply grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))];
+    @apply grid-flow-row-dense;
+    @apply min-[32rem]:gap-x-5;
   }
 
   .loadout-item {
-    @apply flex;
-    @apply flex-1;
-    @apply flex-col;
-    @apply gap-4;
+    @apply grid;
+    @apply grid-rows-subgrid;
     @apply items-center;
-    @apply justify-center;
-    @apply min-w-24;
-    @apply min-[32rem]:min-w-28;
+    @apply justify-items-center;
+    @apply row-span-3;
     @apply text-center;
   }
 
   .loadout-item h3 {
+    @apply mb-0;
     @apply max-[32rem]:text-base;
+    @apply self-end;
+    @apply text-balance;
   }
 
   .loadout-item img {
@@ -720,7 +737,7 @@
 
   /* Primaries get the wide slot; pistols and armor stay at their icon size. */
   .loadout-item-primary {
-    @apply grow-2;
+    @apply col-span-2;
   }
 
   .loadout-item-sidearm img,
@@ -773,10 +790,23 @@
     @apply text-center;
   }
 
-  .item-group h2,
+  /* Small uppercase column headers, like the in-game buy screen. */
   .item-group h3 {
+    @apply font-display;
     @apply mb-0;
-    @apply text-lg;
+    @apply text-base;
+    @apply tracking-wide;
+    @apply uppercase;
+  }
+
+  /* Preflight resets text-transform on buttons, so set it on the name. */
+  .item-group .category-name {
+    @apply uppercase;
+  }
+
+  .item-group .category-count {
+    @apply font-sans;
+    @apply tracking-normal;
   }
 
   .item-group .category-toggle {
@@ -790,20 +820,24 @@
     @apply flex;
     @apply flex-col;
     @apply flex-1;
-    @apply gap-2;
+    @apply gap-1.5;
   }
 
+  /* Top padding keeps the image clear of the checkbox in the corner. */
   button.item {
     @apply bg-ui-control;
     @apply border-transparent;
     @apply flex;
     @apply flex-1;
     @apply flex-col;
-    @apply gap-2;
+    @apply gap-1;
     @apply min-h-28;
-    @apply p-2;
-    @apply w-full;
+    @apply pb-2;
+    @apply pt-6;
+    @apply px-2;
     @apply relative;
+    @apply rounded-md;
+    @apply w-full;
   }
 
   .item-image {
@@ -823,23 +857,45 @@
     @apply w-full;
   }
 
-  .item-group[data-category="sidearms"] img,
-  .item-group[data-category="armor"] img,
-  .item-group[data-category="armors"] img {
+  .item-group[data-category="sidearms"] img {
     @apply max-w-28;
   }
 
+  .item-group[data-category="armor"] img,
+  .item-group[data-category="armors"] img {
+    @apply max-h-20;
+    @apply max-w-20;
+  }
+
+  /* Over-budget items stay selectable; the price and a dimmer image flag them. */
+  button.item.unaffordable .item-image {
+    @apply opacity-50;
+  }
+
+  /* Price above name in the bottom-right corner, like the in-game buy screen. */
   .item-text {
     @apply flex;
     @apply flex-col;
     @apply items-end;
-    @apply text-sm;
+    @apply leading-tight;
+    @apply text-right;
     @apply w-full;
+  }
+
+  .item-name {
+    @apply font-semibold;
+    @apply text-xs;
+    @apply tracking-wide;
+    @apply uppercase;
   }
 
   .item-price {
     @apply font-mono;
     @apply text-[0.8125rem];
+  }
+
+  .item-text .item-price {
+    @apply text-xs;
   }
 
   .affordable .item-price {
@@ -958,8 +1014,16 @@
     @apply relative;
   }
 
+  /* The info button inherits the inverted text color. */
   .setting-option:has(input:checked) {
-    @apply shadow-[inset_0_-3px_var(--ctp-red)];
+    @apply bg-ctp-text;
+    @apply text-ctp-base;
+  }
+
+  /* A base-colored ring keeps the blue focus outline visible on the fill. */
+  .segmented input:checked:focus-visible + label,
+  .setting-option:has(input:checked) .setting-help:focus-visible {
+    @apply shadow-[inset_0_0_0_4px_var(--ctp-base)];
   }
 
   .setting-help {

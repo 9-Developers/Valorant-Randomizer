@@ -9,7 +9,8 @@
 
   function groupFor(target) {
     const group = target instanceof Element ? target.closest("[data-tooltip]") : null;
-    return group?.querySelector(":disabled") ? null : group;
+    // Only the info button opens a tooltip; it is disabled while HTMX is busy.
+    return group?.matches(":disabled") ? null : group;
   }
 
   function hide() {
@@ -61,7 +62,7 @@
 
   function scheduleClose() {
     clearTimeout(closeTimer);
-    // Leave time to cross the small gap between the option and its tooltip.
+    // Leave time to cross the small gap between the info button and its tooltip.
     closeTimer = setTimeout(() => {
       if (current && !pinned && !overTooltip && hoveredGroup !== current.group
         && !current.group.contains(document.activeElement)) hide();
@@ -87,7 +88,7 @@
     if (current?.tooltip.contains(event.target) && !current.tooltip.contains(event.relatedTarget)) {
       overTooltip = false;
     }
-    // HTMX can disable the group while the pointer is still inside it.
+    // HTMX can disable the button while the pointer is still over it.
     const group = event.target instanceof Element ? event.target.closest("[data-tooltip]") : null;
     if (group && !group.contains(event.relatedTarget)) hoveredGroup = null;
     scheduleClose();
@@ -125,6 +126,7 @@
   });
 
   // Descriptions live outside the clipped segments, but inside the replaced form.
+  // Radios keep aria-describedby for screen readers but no longer open the tooltip.
   document.addEventListener("htmx:beforeSwap", (event) => {
     if (current && event.detail.target.contains(current.group)) hide();
     hoveredGroup = null;
