@@ -281,6 +281,7 @@
     @apply leading-[1.2];
     @apply min-w-0;
     @apply text-2xl;
+    @apply text-left;
     @apply md:text-[clamp(1.5rem,2.8vw,2.5rem)];
     @apply wrap-anywhere;
 
@@ -583,7 +584,12 @@
    * The opacity softens pure black toward the text color.
    */
   [data-theme="latte"]
-    :is(.loadout-item-armor img, .item-group[data-category="armor"] img, .item-group[data-category="armors"] img, .role-icon) {
+    :is(
+      .loadout-item-armor img,
+      .item-group[data-category="armor"] img,
+      .item-group[data-category="armors"] img,
+      .role-icon
+    ) {
     filter: brightness(0) opacity(0.75);
   }
 
